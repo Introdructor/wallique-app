@@ -63,3 +63,31 @@ class _SignInPageState extends State<SignInPage> {
                             handleAfterSignUpGoogle();
                           })));
             } else {
+              signinBloc.getTimeStamp().then((value) => signinBloc
+                  .saveToFirestore()
+                  .then((value) => signinBloc.increaseUserCount())
+                  .then((value) => signinBloc.guestSignOut())
+                  .then((value) => signinBloc
+                      .saveDataToSP()
+                      .then((value) => signinBloc.setSignIn().then((value) {
+                            _roundedLoadingButtonController.success();
+                            handleAfterSignUpGoogle();
+                          }))));
+            }
+          });
+        }
+      });
+    }
+  }
+
+  handleAfterSignUpGoogle() {
+    Future.delayed(const Duration(milliseconds: 1000)).then((value) {
+      if (widget.closeDialogOption == null ||
+          widget.closeDialogOption == false) {
+        nextScreenReplace(context, const HomeScreen());
+      } else {
+        Navigator.pop(context);
+      }
+    });
+  }
+
