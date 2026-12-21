@@ -303,3 +303,43 @@ class _DetailsPageState extends State<DetailsPage> {
         Padding(
           padding: const EdgeInsets.only(left: 20, right: 10),
           child: Row(children: <Widget>[
+            Container(
+              width: 5,
+              height: 30,
+              color: Colors.blueAccent,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+                child: Text(altProgress,
+                    style: const TextStyle(
+                        fontSize: 15,
+                        color: Colors.black87,
+                        fontWeight: FontWeight.w600)))
+          ]),
+        ),
+        const SizedBox(height: 40),
+      ],
+    );
+  }
+
+  // setting wallpaper for
+  //home lock and both screens
+  _setAsLockScreenWallpaper() {
+    Platform.isIOS
+        ? setState(() {
+            altProgress = "iOS is not supported";
+          })
+        : progressString =
+            Wallpaper.imageDownloadProgress(widget.wallpaper!.url);
+    // progress string
+    progressString.listen((event) {
+      setState(() {
+        downloading = true;
+        altProgress = "Setting Your Lock Screen\nProgress: $event";
+      });
+    }, onDone: () async {
+      openCompleteDialog("Lock Screen Set Successfully");
+      altProgress = await Wallpaper.lockScreen(
+        width: MediaQuery.of(context).size.width,
+        height: MediaQuery.of(context).size.height,
+      );
