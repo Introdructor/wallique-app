@@ -29,3 +29,21 @@ class _SplashScreenState extends State<SplashScreen> {
     });
   }
 
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+        body: SafeArea(
+      child: Center(
+        child: Shimmer.fromColors(
+            child: Text(Config().appName,
+                style: const TextStyle(
+                  fontSize: 25,
+                  color: Colors.black,
+                  fontWeight: FontWeight.w800,
+                )),
+            baseColor: const Color(0xffbc4e9c),
+            highlightColor: const Color(0xfff80759)),
+      ),
+    ));
+  }
+}
