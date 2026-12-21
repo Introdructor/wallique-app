@@ -51,3 +51,43 @@ class _HomeScreenState extends State<HomeScreen> {
         .then((value) => context.read<AdsBloc>().loadAdmobInterstitialAd());
   }
 
+  // initOneSignal() {
+  //   OneSignal.shared.setAppId(Config().oneSignalAppId);
+  // }
+
+  @override
+  void initState() {
+    super.initState();
+    getData();
+    admobADS();
+    // initOneSignal();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // our bloc
+    final internetbloc = context.watch<InternetBloc>();
+    final signinbloc = context.watch<SignInBloc>();
+    double h = MediaQuery.of(context).size.height;
+    double w = MediaQuery.of(context).size.width;
+
+    // blocs
+    final db = context.watch<DataBloc>();
+
+    return internetbloc.hasInternet == false
+        ? const NoInternetPage()
+        : Scaffold(
+            key: _scaffoldKey,
+            backgroundColor: const Color(0xFF1E1E1E),
+            drawer: DrawerWidget(ctx: context),
+            body: SafeArea(
+              child: Column(children: <Widget>[
+                // navigation bar
+                Container(
+                    padding: const EdgeInsets.only(left: 8, right: 10),
+                    alignment: Alignment.centerLeft,
+                    height: 70,
+                    child: Row(children: <Widget>[
+                      IconButton(
+                          onPressed: () {
+                            _scaffoldKey.currentState!.openDrawer();
