@@ -146,3 +146,18 @@ showGuestUserInfo(context) {
                               child: Container(
                                   height: 50,
                                   alignment: Alignment.center,
+                                  color: Colors.red[400],
+                                  child: const Text("Maybe Later",
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                      ))),
+                              onTap: () {
+                                Navigator.pop(context);
+                              }))
+                    ],
+                  )
+                ]),
+          ),
+        );
+      });
+}
