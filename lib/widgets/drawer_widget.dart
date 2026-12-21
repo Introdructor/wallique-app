@@ -65,3 +65,43 @@ class _DrawerWidgetState extends State<DrawerWidget> {
         });
   }
 
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Drawer(
+        child: Padding(
+          padding: const EdgeInsets.only(left: 15),
+          child: Column(
+            children: <Widget>[
+              Container(
+                padding: const EdgeInsets.only(top: 50, left: 15),
+                alignment: Alignment.centerLeft,
+                height: 150,
+                child: Shimmer.fromColors(
+                    child: Text(
+                      Config().hashTag.toUpperCase(),
+                      style: const TextStyle(
+                          fontSize: 20, fontWeight: FontWeight.bold),
+                    ),
+                    baseColor: const Color(0xffbc4e9c),
+                    highlightColor: const Color(0xfff80759)),
+              ),
+              Expanded(
+                  child: ListView.separated(
+                itemCount: title.length,
+                itemBuilder: (BuildContext context, int index) {
+                  return GestureDetector(
+                    child: SizedBox(
+                        height: 45,
+                        child: Padding(
+                            padding: const EdgeInsets.only(left: 15),
+                            child: Row(children: <Widget>[
+                              Icon(
+                                icon[index],
+                                color: Colors.grey,
+                                size: 22,
+                              ),
+                              const SizedBox(width: 20),
+                              Text(title[index],
+                                  style: const TextStyle(
+                                      fontSize: 16,
