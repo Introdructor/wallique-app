@@ -106,3 +106,43 @@ showGuestUserInfo(context) {
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      )),
+                  const SizedBox(height: 20),
+                  Padding(
+                      padding: const EdgeInsets.only(left: 30, right: 30),
+                      child: Text(
+                          "You didn't sign in with ${Config().appName} yet. Sign in to unlock likes and save features.\nWant to sign in now?",
+                          style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                              color: Colors.grey))),
+                  const Spacer(),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Flexible(
+                        flex: 1,
+                        child: GestureDetector(
+                            child: Container(
+                              height: 50,
+                              alignment: Alignment.center,
+                              color: Colors.red,
+                              child: const Text("Yes, Now",
+                                  style: TextStyle(color: Colors.white)),
+                            ),
+                            onTap: () {
+                              Navigator.pop(context);
+                              nextScreenPopUp(
+                                  context,
+                                  const SignInPage(
+                                    closeDialogOption: true,
+                                  ));
+                            }),
+                      ),
+                      Flexible(
+                          flex: 1,
+                          child: GestureDetector(
+                              child: Container(
+                                  height: 50,
+                                  alignment: Alignment.center,
