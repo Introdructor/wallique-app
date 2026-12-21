@@ -23,3 +23,26 @@ class UserBloc extends ChangeNotifier {
 
     List lovedItems = List.from(snap['loved_items']);
 
+    Map<String, dynamic> wallpaperMap = {
+      'author': wallpaper.author,
+      'name': wallpaper.name,
+      'url': wallpaper.url,
+      'collections': wallpaper.collections,
+      'thumbnail': wallpaper.thumbnail,
+    };
+
+    bool itemExists = lovedItems.any((item) => item['url'] == wallpaper.url);
+
+    if (itemExists) {
+      // Remove the item
+      lovedItems.removeWhere((item) => item['url'] == wallpaper.url);
+      await ref.update({'loved_items': lovedItems});
+    } else {
+      // Add the item
+      lovedItems.add(wallpaperMap);
+      await ref.update({'loved_items': lovedItems});
+    }
+
+    notifyListeners();
+  }
+}
