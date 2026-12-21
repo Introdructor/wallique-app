@@ -26,3 +26,30 @@ class DataBloc extends ChangeNotifier {
     if (response.statusCode == 200) {
       final List<dynamic> data = json.decode(response.body);
 
+      if (kDebugMode) {
+        print("Wallpapers fetched: ${data.length}");
+      }
+
+      _allWallpapers.clear();
+      for (var item in data) {
+        _allWallpapers.add(Wallpaper.fromJson(item));
+      }
+
+      // Extract categories from the wallpapers
+      _categories.clear();
+      final Map<String, String> tempCategories = {};
+      for (var wallpaper in _allWallpapers) {
+        if (!tempCategories.containsKey(wallpaper.collections)) {
+          tempCategories[wallpaper.collections] = wallpaper.thumbnail;
+        }
+      }
+      tempCategories.forEach((key, value) {
+        _categories.add({'name': key, 'thumbnail': value});
+      });
+
+      notifyListeners();
+    } else {
+      throw Exception('Failed to load wallpapers');
+    }
+  }
+}
