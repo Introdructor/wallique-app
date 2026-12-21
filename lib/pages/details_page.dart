@@ -263,3 +263,43 @@ class _DetailsPageState extends State<DetailsPage> {
                   ],
                 ),
                 const SizedBox(width: 20),
+                Column(
+                  children: <Widget>[
+                    GestureDetector(
+                      child: Container(
+                        height: 50,
+                        width: 50,
+                        decoration: BoxDecoration(
+                            color: Colors.pinkAccent,
+                            shape: BoxShape.circle,
+                            boxShadow: <BoxShadow>[
+                              BoxShadow(
+                                  color: Colors.grey[400]!,
+                                  blurRadius: 10,
+                                  offset: const Offset(2, 2)),
+                            ]),
+                        child: const Icon(
+                          Icons.download,
+                          color: Colors.white,
+                        ),
+                      ),
+                      onTap: () {
+                        handleStoragePermission();
+                      },
+                    ),
+                    const SizedBox(height: 10),
+                    Text("Download",
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                            fontSize: 13,
+                            color: Colors.grey[800],
+                            fontWeight: FontWeight.w600)),
+                    const SizedBox(width: 20),
+                  ],
+                )
+              ],
+            )),
+        const Spacer(),
+        Padding(
+          padding: const EdgeInsets.only(left: 20, right: 10),
+          child: Row(children: <Widget>[
