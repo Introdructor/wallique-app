@@ -143,3 +143,43 @@ class _DetailsPageState extends State<DetailsPage> {
             },
           ),
         )
+      ],
+    );
+  }
+
+  // floating ui
+  Widget panelUI(db) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        GestureDetector(
+          child: Container(
+            padding: const EdgeInsets.only(top: 10),
+            width: double.infinity,
+            child: CircleAvatar(
+              backgroundColor: Colors.black,
+              child: dropIcon,
+            ),
+          ),
+          onTap: () {
+            pannelController.isPanelClosed
+                ? pannelController.open()
+                : pannelController.close();
+          },
+        ),
+        const SizedBox(height: 5),
+        Padding(
+          padding: const EdgeInsets.only(left: 20),
+          child: Row(children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  widget.wallpaper!.author,
+                  style: TextStyle(color: Colors.grey[600], fontSize: 14),
+                ),
+                Text(widget.wallpaper!.name,
+                    style: const TextStyle(
+                        color: Colors.black,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600)),
