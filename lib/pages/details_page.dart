@@ -183,3 +183,43 @@ class _DetailsPageState extends State<DetailsPage> {
                         color: Colors.black,
                         fontSize: 18,
                         fontWeight: FontWeight.w600)),
+              ],
+            ),
+            const Spacer(),
+            // Row(
+            //   children: <Widget>[
+            //     const Icon(
+            //       Icons.favorite,
+            //       color: Colors.redAccent,
+            //       size: 22,
+            //     ),
+            //     const SizedBox(
+            //       width: 5,
+            //     ),
+            //     StreamBuilder(
+            //       stream: firebaseFirestore
+            //           .collection('contents')
+            //           .doc(widget.author)
+            //           .snapshots(),
+            //       builder: (context, AsyncSnapshot snap) {
+            //         if (!snap.hasData) return _buildLoveLogic(0);
+            //         return _buildLoveLogic(snap.data['loves']);
+            //       },
+            //     ),
+            //     const SizedBox(
+            //       width: 20,
+            //     ),
+            //   ],
+            // )
+          ]),
+        ),
+        const SizedBox(
+          height: 30,
+        ),
+        Padding(
+            padding: const EdgeInsets.only(left: 20),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.start,
+              children: <Widget>[
+                Column(
+                  children: [
