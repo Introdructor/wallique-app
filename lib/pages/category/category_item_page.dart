@@ -133,3 +133,30 @@ class _CategoryItemPageState extends State<CategoryItemPage> {
                           context,
                           MaterialPageRoute(
                               builder: (context) => DetailsPage(
+                                    wallpaper: d,
+                                  )));
+                    },
+                  );
+                }
+                return Center(
+                  child: Opacity(
+                    opacity: _isLoading ? 1.0 : 0.0,
+                    child: const SizedBox(
+                        width: 32.0,
+                        height: 32.0,
+                        child: CupertinoActivityIndicator()),
+                  ),
+                );
+              },
+              staggeredTileBuilder: (int index) =>
+                  StaggeredTile.count(2, index.isEven ? 4 : 3),
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              padding: const EdgeInsets.all(15),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
