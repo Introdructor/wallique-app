@@ -343,3 +343,40 @@ class _DetailsPageState extends State<DetailsPage> {
         width: MediaQuery.of(context).size.width,
         height: MediaQuery.of(context).size.height,
       );
+      setState(() {
+        downloading = false;
+        altProgress = altProgress;
+      });
+    }, onError: (error) {
+      setState(() {
+        downloading = false;
+      });
+      if (kDebugMode) {
+        print("ERROR OCCURED");
+      }
+    });
+  }
+
+  _setAsHomeScreenWallpaper() {
+    Platform.isIOS
+        ? setState(() {
+            altProgress = "iOS is not supported";
+          })
+        : progressString =
+            Wallpaper.imageDownloadProgress(widget.wallpaper!.url);
+    // progress string
+    progressString.listen((event) {
+      setState(() {
+        downloading = true;
+        altProgress = "Setting Your Home Screen\nProgress: $event";
+      });
+    }, onDone: () async {
+      altProgress = await Wallpaper.homeScreen(
+        width: MediaQuery.of(context).size.width,
+        height: MediaQuery.of(context).size.height * 0.80,
+      );
+      setState(() {
+        downloading = false;
+        altProgress = altProgress;
+      });
+
