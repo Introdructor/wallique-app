@@ -103,3 +103,31 @@ class _FavouritePageState extends State<FavouritePage> {
                             Text(
                               Config().hashTag,
                               style: const TextStyle(
+                                  color: Colors.white, fontSize: 12),
+                            ),
+                            Text(
+                              wallpaper.collections,
+                              style: const TextStyle(
+                                  color: Colors.white, fontSize: 16),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )),
+              ]),
+              onTap: () {
+                Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (context) =>
+                            DetailsPage(wallpaper: wallpaper)));
+              });
+        },
+        itemCount: wallpapers.length,
+        mainAxisSpacing: 10,
+        crossAxisSpacing: 10,
+        padding: const EdgeInsets.all(15),
+        staggeredTileBuilder: (int index) =>
+            StaggeredTile.count(2, index.isEven ? 4 : 3));
+  }
+}
