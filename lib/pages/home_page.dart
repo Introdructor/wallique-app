@@ -171,3 +171,43 @@ class _HomeScreenState extends State<HomeScreen> {
                                                 bottom: 50),
                                             decoration: BoxDecoration(
                                                 color: Colors.grey[200],
+                                                borderRadius:
+                                                    BorderRadius.circular(20),
+                                                boxShadow: <BoxShadow>[
+                                                  BoxShadow(
+                                                    color: Colors.black
+                                                        .withOpacity(0.5),
+                                                    blurRadius: 20,
+                                                    offset: const Offset(5, 10),
+                                                  ),
+                                                ],
+                                                image: DecorationImage(
+                                                    image: imageProvider,
+                                                    fit: BoxFit.cover)),
+                                            child: Padding(
+                                                padding: const EdgeInsets.only(
+                                                    left: 30, bottom: 30),
+                                                child: Row(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.end,
+                                                  children: <Widget>[
+                                                    Flexible(
+                                                      fit: FlexFit.loose,
+                                                      child: Column(
+                                                        mainAxisAlignment:
+                                                            MainAxisAlignment
+                                                                .end,
+                                                        crossAxisAlignment:
+                                                            CrossAxisAlignment
+                                                                .start,
+                                                        children: <Widget>[
+                                                          Text(
+                                                            i.collections,
+                                                            style: const TextStyle(
+                                                                decoration:
+                                                                    TextDecoration
+                                                                        .none,
+                                                                color: Colors
+                                                                    .white,
+                                                                fontSize: 14),
+                                                          ),
