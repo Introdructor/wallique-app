@@ -26,3 +26,43 @@ void openDialog(context, title, message) {
   );
 }
 
+void showUserInfo(context, name, email, imageUrl) {
+  showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          contentPadding:
+              const EdgeInsets.only(left: 0, right: 0, top: 40, bottom: 0),
+          content: Container(
+            height: 300,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                Container(
+                  height: 80,
+                  width: 80,
+                  decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.grey[300],
+                      image: DecorationImage(
+                          image: CachedNetworkImageProvider(imageUrl!))),
+                ),
+                const SizedBox(
+                  height: 15,
+                ),
+                Text("You are already signed in with\n$email",
+                    style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        color: Colors.grey)),
+                const Spacer(),
+                GestureDetector(
+                    child: Container(
+                      height: 50,
+                      alignment: Alignment.center,
+                      width: MediaQuery.of(context).size.width,
+                      color: Colors.redAccent,
+                      child: const Text("Ok, Got It",
+                          style: TextStyle(color: Colors.white)),
+                    ),
+                    onTap: () {
