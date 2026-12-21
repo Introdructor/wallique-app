@@ -88,3 +88,34 @@ class SignInBloc extends ChangeNotifier {
     notifyListeners();
   }
 
+  // clear all data
+  Future clearAllData() async {
+    final SharedPreferences sp = await SharedPreferences.getInstance();
+    sp.clear();
+  }
+
+  // checking whether user exists
+  Future<bool> checkUserExists() async {
+    DocumentSnapshot snap =
+        await _firebaseFirestore.collection("users").doc(_uid).get();
+    if (snap.exists) {
+      if (kDebugMode) {
+        print("User Exists");
+      }
+      return true;
+    } else {
+      if (kDebugMode) {
+        print("New User");
+      }
+      return false;
+    }
+  }
+
+  // get sign in
+  Future setSignIn() async {
+    final SharedPreferences ss = await SharedPreferences.getInstance();
+    ss.setBool("signed_in", true);
+    _isSignedIn = true;
+    notifyListeners();
+  }
+
