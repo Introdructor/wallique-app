@@ -38,3 +38,12 @@ class _NoInternetPageState extends State<NoInternetPage> {
                 onPressed: () {
                   internetbloc.checkInternet();
                 },
+                style: ElevatedButton.styleFrom( backgroundColor: Colors.redAccent),
+                child: const Text("Check Again",
+                    style: TextStyle(color: Colors.white, fontSize: 16))),
+          ],
+        ),
+      ),
+    );
+  }
+}
