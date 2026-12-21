@@ -59,3 +59,14 @@ class AdsBloc extends ChangeNotifier {
     }
   }
 
+  Future loadAdmobInterstitialAd() async {
+    if (_admobAdLoaded == false) {
+      createAdmobInterstitialAd();
+    }
+  }
+
+  Future disposeAdMobAds() async {
+    interstitialAdAdmob?.dispose();
+    notifyListeners();
+  }
+}
