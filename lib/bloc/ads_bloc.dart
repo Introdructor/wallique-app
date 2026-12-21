@@ -34,3 +34,28 @@ class AdsBloc extends ChangeNotifier {
         ));
   }
 
+  void showInterstitialAdAdmob() {
+    if (interstitialAdAdmob != null) {
+      interstitialAdAdmob!.fullScreenContentCallback =
+          FullScreenContentCallback(
+        onAdDismissedFullScreenContent: (InterstitialAd ad) {
+          ad.dispose();
+          interstitialAdAdmob = null;
+          _admobAdLoaded = false;
+          notifyListeners();
+          loadAdmobInterstitialAd();
+        },
+        onAdFailedToShowFullScreenContent: (InterstitialAd ad, AdError error) {
+          ad.dispose();
+          interstitialAdAdmob = null;
+          _admobAdLoaded = false;
+          notifyListeners();
+          loadAdmobInterstitialAd();
+        },
+      );
+      interstitialAdAdmob!.show();
+      interstitialAdAdmob = null;
+      notifyListeners();
+    }
+  }
+
