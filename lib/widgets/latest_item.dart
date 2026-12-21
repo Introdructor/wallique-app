@@ -25,3 +25,28 @@ class _LatestItemsState extends State<LatestItems>
   late bool _isLoading;
   late List<Wallpaper> data = [];
 
+  @override
+  void initState() {
+    scrollController = ScrollController()..addListener(_scrollListener);
+    super.initState();
+    _isLoading = true;
+    _getData();
+  }
+
+  // scroll listener
+
+  void _scrollListener() {
+    if (!_isLoading) {
+      if (scrollController!.position.pixels ==
+          scrollController!.position.maxScrollExtent) {
+        setState(() {
+          _getData();
+        });
+      }
+    }
+  }
+
+  // getting the data
+  Future<Null> _getData() async {
+    final db = context.read<DataBloc>();
+
