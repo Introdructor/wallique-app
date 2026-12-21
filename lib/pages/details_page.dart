@@ -523,3 +523,35 @@ class _DetailsPageState extends State<DetailsPage> {
         ));
   }
 
+  // building the love icons
+  Widget _buildLoveIcons(userId) {
+    final sb = context.watch<SignInBloc>();
+    if (sb.guestUser == false) {
+      return StreamBuilder(
+          stream: FirebaseFirestore.instance
+              .collection('users')
+              .doc(userId)
+              .snapshots(),
+          builder: (context, AsyncSnapshot<DocumentSnapshot> snap) {
+            if (!snap.hasData) {
+              return Icon(Icons.favorite, color: Colors.grey[500]);
+            }
+
+            if (!snap.data!.exists) {
+              return Icon(Icons.favorite, color: Colors.grey[500]);
+            }
+
+            List<dynamic> lovedItems = snap.data!['loved_items'];
+            // if (lovedItems.contains(widget.wallpaper!.url)) {
+            if (lovedItems
+                .any((item) => item['url'] == widget.wallpaper!.url)) {
+              return const Icon(Icons.favorite, color: Colors.redAccent);
+            } else {
+              return Icon(Icons.favorite, color: Colors.grey[500]);
+            }
+          });
+    } else {
+      return Icon(Icons.favorite, color: Colors.grey[500]);
+    }
+  }
+
