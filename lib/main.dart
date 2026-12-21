@@ -78,3 +78,27 @@ class MyApp extends StatelessWidget {
         //         statusBarIconBrightness: Brightness.dark,
         //         statusBarColor: Colors.transparent,
         //       ),
+        //       color: Colors.white,
+        //       titleTextStyle: TextStyle(
+        //         color: Colors.black,
+        //         fontSize: 18,
+        //         fontFamily: "Poppins",
+        //         fontWeight: FontWeight.w600,
+        //       ),
+        //       elevation: 0,
+        //       iconTheme: IconThemeData(
+        //         color: Colors.black,
+        //       ),
+        //     ),
+        //     textTheme: const TextTheme(
+        //         titleLarge: TextStyle(
+        //       color: Colors.black,
+        //       fontFamily: "Poppins",
+        //       fontWeight: FontWeight.w600,
+        //       fontSize: 18,
+        //     ))),
+        home: const SplashScreen(),
+      ),
+    );
+  }
+}
