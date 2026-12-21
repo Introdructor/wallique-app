@@ -63,3 +63,43 @@ class _DetailsPageState extends State<DetailsPage> {
                 minHeight: 120,
                 maxHeight: 450,
                 backdropEnabled: false,
+                borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(20),
+                    topRight: Radius.circular(20)),
+                body: panelBodyUI(h, w),
+                panel: panelUI(db),
+                onPanelClosed: () {
+                  setState(() {
+                    dropIcon = upIcon;
+                  });
+                },
+                onPanelOpened: () {
+                  setState(() {
+                    dropIcon = downIcon;
+                  });
+                }),
+          );
+  }
+
+  // background ui
+  Widget panelBodyUI(height, width) {
+
+    final SignInBloc sb = Provider.of<SignInBloc>(context, listen: false);
+    return Stack(
+      children: <Widget>[
+        Container(
+          height: height,
+          width: width,
+          color: Colors.grey[200],
+          child: Hero(
+            tag: widget.wallpaper!.name,
+            child: CachedNetworkImage(
+              imageUrl: widget.wallpaper!.thumbnail,
+              imageBuilder: (context, imageProvider) {
+                return Container(
+                  decoration: BoxDecoration(
+                      image: DecorationImage(
+                          image: imageProvider, fit: BoxFit.cover)),
+                );
+              },
+              placeholder: (context, url) => const Icon(Icons.image),
