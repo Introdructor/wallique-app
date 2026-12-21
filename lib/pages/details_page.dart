@@ -23,3 +23,43 @@ import 'package:walpixapp/models/wallpaper_model.dart' as WALL;
 import 'package:walpixapp/pages/no_internet_page.dart';
 import 'package:walpixapp/utils/dialog.dart';
 
+class DetailsPage extends StatefulWidget {
+  final WALL.Wallpaper? wallpaper;
+
+  const DetailsPage({Key? key, this.wallpaper}) : super(key: key);
+
+  @override
+  _DetailsPageState createState() => _DetailsPageState();
+}
+
+class _DetailsPageState extends State<DetailsPage> {
+  // initialization
+  final FirebaseFirestore firebaseFirestore = FirebaseFirestore.instance;
+  final scaffoldKey = GlobalKey<ScaffoldState>();
+  String altProgress = "Set as Wallpaper or Download";
+  bool downloading = false;
+  PanelController pannelController = PanelController();
+  late Stream<String> progressString;
+
+  // icons
+  Icon dropIcon = const Icon(Icons.arrow_upward, color: Colors.white);
+  Icon upIcon = const Icon(Icons.arrow_upward, color: Colors.white);
+  Icon downIcon = const Icon(Icons.arrow_downward, color: Colors.white);
+
+  @override
+  Widget build(BuildContext context) {
+    double h = MediaQuery.of(context).size.height;
+    double w = MediaQuery.of(context).size.width;
+    final DataBloc db = Provider.of<DataBloc>(context, listen: false);
+    final InternetBloc ib = Provider.of<InternetBloc>(context, listen: false);
+    return ib.hasInternet == false
+        ? const NoInternetPage()
+        : Scaffold(
+            backgroundColor: const Color(0xFF1E1E1E),
+            key: scaffoldKey,
+            body: SlidingUpPanel(
+                controller: pannelController,
+                color: Colors.white.withOpacity(0.9),
+                minHeight: 120,
+                maxHeight: 450,
+                backdropEnabled: false,
