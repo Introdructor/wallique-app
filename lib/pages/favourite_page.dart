@@ -23,3 +23,43 @@ class FavouritePage extends StatefulWidget {
   _FavouritePageState createState() => _FavouritePageState();
 }
 
+class _FavouritePageState extends State<FavouritePage> {
+  Future<List<Wallpaper>> _getData(List<dynamic> bookmarkedList) async {
+    final db = context.read<DataBloc>();
+
+    // Convert bookmarkedList to Set<String> for faster lookup
+    final Set<String> bookmarkedUrls = bookmarkedList.map((item) => item['url'] as String).toSet();
+
+    // Filter the wallpapers that match the bookmarked URLs
+    return db.allWallpapers.where((wallpaper) => bookmarkedUrls.contains(wallpaper.url)).toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sb = context.read<SignInBloc>();
+    const String _collectionName = 'users';
+    const String _snapshotText = 'loved_items';
+    return Scaffold(
+        appBar: AppBar(title: const Text("Saved Items"), centerTitle: true),
+        body: (sb.guestUser == true || widget.uid == null)
+            ? const NoDataPage(
+                title: "No wallpapers found. \n Sign in to access this feature",
+                icon: FontAwesomeIcons.heart)
+            : StreamBuilder(
+                stream: FirebaseFirestore.instance
+                    .collection(_collectionName)
+                    .doc(widget.uid!)
+                    .snapshots(),
+                builder: (BuildContext context, AsyncSnapshot snapshot) {
+                  if (!snapshot.hasData) {
+                    return const CircularProgressIndicator();
+                  }
+                  List bookmarkedList = snapshot.data[_snapshotText];
+                  return FutureBuilder<List<Wallpaper>>(
+                    future: _getData(bookmarkedList),
+                    builder: (BuildContext context, AsyncSnapshot snapshot) {
+                      if (!snapshot.hasData || snapshot.data.length == 0) {
+                        return const NoDataPage(
+                            title: "No Wallpaper are saved to your collection!",
+                            icon: FontAwesomeIcons.heart);
+                      } else if (snapshot.hasError) {
