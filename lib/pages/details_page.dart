@@ -484,3 +484,42 @@ class _DetailsPageState extends State<DetailsPage> {
                   await _setAsBothWallpaper();
                   Navigator.pop(context);
                 },
+              ),
+              const SizedBox(height: 40),
+              Center(
+                  child: TextButton(
+                child: const Text(
+                  "Cancel",
+                ),
+                onPressed: () {
+                  Navigator.pop(context);
+                },
+              ))
+            ],
+          );
+        });
+  }
+
+  // building the love logic
+  Widget _buildLoveLogic(loves) {
+    return Text(
+      loves.toString(),
+      style: const TextStyle(color: Colors.black54, fontSize: 16),
+    );
+  }
+
+  // the circular button
+  Widget circularButton(icon, color) {
+    return Container(
+        height: 45,
+        width: 45,
+        decoration: BoxDecoration(
+          color: color,
+          shape: BoxShape.circle,
+        ),
+        child: Icon(
+          icon,
+          color: Colors.white,
+        ));
+  }
+
