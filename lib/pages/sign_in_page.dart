@@ -91,3 +91,43 @@ class _SignInPageState extends State<SignInPage> {
     });
   }
 
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Color(0xFF1E1E1E),
+      appBar: AppBar(automaticallyImplyLeading: true, actions: [
+        widget.closeDialogOption == null || widget.closeDialogOption == false
+            ? TextButton(
+                onPressed: () {
+                  handleGuestUser();
+                },
+                child: const Text("Guest", style: TextStyle(color: Colors.red)))
+            : Container()
+      ]),
+      body: SafeArea(
+          child: Padding(
+        padding:
+            const EdgeInsets.only(top: 90, left: 40, right: 40, bottom: 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: <Widget>[
+            Flexible(
+                flex: 2,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Image(
+                      image: AssetImage(Config().splashIcon),
+                      height: 80,
+                      width: 80,
+                    ),
+                    const SizedBox(height: 40),
+                    Text("Welcome to ${Config().appName}!",
+                        style: const TextStyle(
+                            fontSize: 25, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 8),
+                    Text(
+                        "Explore free wallpapers for your phone and set them to your HomeScreen or LockScreen with just one click.",
+                        style: TextStyle(fontSize: 15, color: Colors.grey[200]))
+                  ],
+                )),
