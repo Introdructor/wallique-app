@@ -410,3 +410,37 @@ class _DetailsPageState extends State<DetailsPage> {
         height: MediaQuery.of(context).size.height * 0.80,
       );
 
+      setState(() {
+        downloading = false;
+        altProgress = altProgress;
+      });
+      openCompleteDialog("Home & Lock Screen Set Successfully");
+    }, onError: (error) {
+      setState(() {
+        downloading = false;
+      });
+      if (kDebugMode) {
+        print("ERROR OCCURED");
+      }
+    });
+  }
+
+  // open the dialog when task is completed
+  openCompleteDialog(altProgre) async {
+    return CoolAlert.show(
+        context: context,
+        type: CoolAlertType.success,
+        text: altProgre,
+        confirmBtnColor: const Color(0xff0ac372),
+        confirmBtnText: "OK",
+        title: "Booyah!!",
+        barrierDismissible: false,
+        borderRadius: 20,
+        animType: CoolAlertAnimType.slideInUp,
+        backgroundColor: Colors.white,
+        onConfirmBtnTap: () {
+          context.read<AdsBloc>().showInterstitialAdAdmob();
+          Navigator.pop(context);
+        });
+  }
+
