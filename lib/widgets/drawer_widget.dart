@@ -105,3 +105,43 @@ class _DrawerWidgetState extends State<DrawerWidget> {
                               Text(title[index],
                                   style: const TextStyle(
                                       fontSize: 16,
+                                      fontWeight: FontWeight.w500))
+                            ]))),
+                    onTap: () {
+                      Navigator.pop(context);
+                      if (index == 0) {
+                        nextScreeniOSStyle(context, const CategoryPage());
+                      } else if (index == 1) {
+                        nextScreeniOSStyle(context, const ExplorePage());
+                      } else if (index == 2) {
+                        nextScreen(context,
+                            FavouritePage(uid: context.read<SignInBloc>().uid));
+                      } else if (index == 3) {
+                        aboutAppDialog();
+                      } else if (index == 4) {
+                        handleRating();
+                      }
+                    },
+                  );
+                },
+                separatorBuilder: (BuildContext context, int index) {
+                  return const Divider();
+                },
+              )),
+
+              // the logout button
+              Column(children: [
+                !widget.ctx!.watch<SignInBloc>().isSignedIn
+                    ? Container()
+                    : Column(
+                        children: [
+                          const Divider(),
+                          GestureDetector(
+                              child: const SizedBox(
+                                height: 45,
+                                child: Padding(
+                                    padding: EdgeInsets.only(left: 15),
+                                    child: Row(children: <Widget>[
+                                      Icon(
+                                        FontAwesomeIcons.signOutAlt,
+                                        color: Colors.grey,
