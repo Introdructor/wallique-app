@@ -25,3 +25,38 @@ class SignInBloc extends ChangeNotifier {
   bool _isSignedIn = false;
   bool get isSignedIn => _isSignedIn;
 
+  bool _guestUser = false;
+  bool get guestUser => _guestUser;
+
+  String? _errorCode;
+  String? get errorCode => _errorCode;
+
+  String? _uid;
+  String? get uid => _uid;
+
+  String? _name;
+  String? get name => _name;
+
+  String? _email;
+  String? get email => _email;
+
+  String? _imageUrl;
+  String? get imageUrl => _imageUrl;
+
+  String? timeStamp;
+
+  // sign in with google
+  Future signInWithGoogle() async {
+    final GoogleSignInAccount? googleSignInAccount =
+        await _googleSignIn.signIn();
+    if (googleSignInAccount != null) {
+      try {
+        final GoogleSignInAuthentication googleSignInAuthentication =
+            await googleSignInAccount.authentication;
+        final AuthCredential credential = GoogleAuthProvider.credential(
+          accessToken: googleSignInAuthentication.accessToken,
+          idToken: googleSignInAuthentication.idToken,
+        );
+        final User userDetails =
+            (await _firebaseAuth.signInWithCredential(credential)).user!;
+
