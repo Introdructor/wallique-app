@@ -54,3 +54,43 @@ class _TrendingPostsTabState extends State<TrendingPostsTab>
       data = _shuffleWallpapers(db.allWallpapers);
     } else {}
 
+    setState(() => _isLoading = false);
+    return null;
+  }
+
+  @override
+  void dispose() {
+    scrollController!.removeListener(_scrollListener);
+    super.dispose();
+  }
+
+  void _scrollListener() {
+    if (!_isLoading) {
+      if (scrollController!.position.pixels ==
+          scrollController!.position.maxScrollExtent) {
+        setState(() => _isLoading = true);
+        _getData();
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return Column(
+      children: [
+        Expanded(
+          child: StaggeredGridView.countBuilder(
+            controller: scrollController,
+            crossAxisCount: 4,
+            itemCount: data.length + 1,
+            itemBuilder: (BuildContext context, int index) {
+              if (index < data.length) {
+                final Wallpaper d = data[index];
+                return GestureDetector(
+                  child: Stack(
+                    children: <Widget>[
+                      Hero(
+                          tag: 'trending$index',
+                          child: cachedImage(d.thumbnail)),
+                      Positioned(
