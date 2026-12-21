@@ -24,3 +24,30 @@ import 'dart:core';
 
 import 'package:wallique/widgets/shimmer_loading_widget.dart';
 
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({Key? key}) : super(key: key);
+
+  @override
+  _HomeScreenState createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  int listIndex = 0;
+  int currentPage = 0;
+  final _scaffoldKey = GlobalKey<ScaffoldState>();
+
+  Future getData() async {
+    Future.delayed(const Duration(milliseconds: 0)).then((value) {
+      final sb = context.read<SignInBloc>();
+      final db = context.read<DataBloc>();
+      sb.getDataFromSP();
+    });
+  }
+
+  // one signal and admob initialization
+  Future admobADS() async {
+    await MobileAds.instance
+        .initialize()
+        .then((value) => context.read<AdsBloc>().loadAdmobInterstitialAd());
+  }
+
