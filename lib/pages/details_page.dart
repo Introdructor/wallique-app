@@ -591,3 +591,30 @@ class _DetailsPageState extends State<DetailsPage> {
     });
   }
 
+  // handling the download
+  askOpenSettingDialog() {
+    showDialog(
+        context: context,
+        builder: (BuildContext context) {
+          return AlertDialog(
+              title: const Text("Grant Storage Permission to Download"),
+              content: const Text(
+                  "You need to allow storage permission to download any wallpaper to this device."),
+              contentTextStyle:
+                  const TextStyle(fontSize: 13, fontWeight: FontWeight.w400),
+              actions: [
+                TextButton(
+                    child: const Text("Open Settings"),
+                    onPressed: () async {
+                      Navigator.pop(context);
+                      await openAppSettings();
+                    }),
+                TextButton(
+                    child: const Text("Close"),
+                    onPressed: () {
+                      Navigator.pop(context);
+                    }),
+              ]);
+        });
+  }
+
