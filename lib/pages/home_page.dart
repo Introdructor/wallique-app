@@ -131,3 +131,43 @@ class _HomeScreenState extends State<HomeScreen> {
                       const SizedBox(width: 10)
                     ])),
                 // carousel effect
+                Stack(children: <Widget>[
+                  CarouselSlider(
+                    options: CarouselOptions(
+                        enlargeStrategy: CenterPageEnlargeStrategy.height,
+                        initialPage: 0,
+                        viewportFraction: 0.90,
+                        enlargeCenterPage: true,
+                        enableInfiniteScroll: false,
+                        height: h * 0.70,
+                        onPageChanged: (int index, r) {
+                          setState(() {
+                            listIndex = index;
+                          });
+                        }),
+                    items: db.allWallpapers.isEmpty
+                        ? [0, 1]
+                            .take(1)
+                            .map((f) => const ShimmerLoadingWidget())
+                            .toList()
+                        : db.allWallpapers.take(6).map((i) {
+                            return Builder(
+                              builder: (BuildContext context) {
+                                return Container(
+                                    width: MediaQuery.of(context).size.width,
+                                    margin: const EdgeInsets.symmetric(
+                                        horizontal: 0),
+                                    child: GestureDetector(
+                                      child: CachedNetworkImage(
+                                        imageUrl: i.thumbnail,
+                                        imageBuilder:
+                                            (context, imageProvider) => Hero(
+                                          tag: i.name,
+                                          child: Container(
+                                            margin: const EdgeInsets.only(
+                                                left: 10,
+                                                right: 10,
+                                                top: 10,
+                                                bottom: 50),
+                                            decoration: BoxDecoration(
+                                                color: Colors.grey[200],
