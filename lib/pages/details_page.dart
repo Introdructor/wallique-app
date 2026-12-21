@@ -444,3 +444,43 @@ class _DetailsPageState extends State<DetailsPage> {
         });
   }
 
+  // the dialog for setting the wallpaper
+  void openSetDialog() async {
+    showDialog(
+        context: context,
+        builder: (BuildContext context) {
+          return SimpleDialog(
+            shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.all(Radius.circular(20))),
+            title: const Text("SET AS"),
+            contentPadding:
+                const EdgeInsets.only(left: 30, top: 40, bottom: 20, right: 40),
+            children: <Widget>[
+              ListTile(
+                contentPadding: const EdgeInsets.all(0),
+                leading: circularButton(Icons.format_paint, Colors.redAccent),
+                title: const Text("Set As Lock Screen"),
+                onTap: () async {
+                  await _setAsLockScreenWallpaper();
+                  Navigator.pop(context);
+                },
+              ),
+              const SizedBox(height: 5),
+              ListTile(
+                contentPadding: const EdgeInsets.all(0),
+                leading: circularButton(Icons.donut_large, Colors.blueAccent),
+                title: const Text("Set As Home Screen"),
+                onTap: () async {
+                  await _setAsHomeScreenWallpaper();
+                  Navigator.pop(context);
+                },
+              ),
+              const SizedBox(height: 5),
+              ListTile(
+                contentPadding: const EdgeInsets.all(0),
+                leading: circularButton(Icons.compare, Colors.orange),
+                title: const Text("Set As Both"),
+                onTap: () async {
+                  await _setAsBothWallpaper();
+                  Navigator.pop(context);
+                },
