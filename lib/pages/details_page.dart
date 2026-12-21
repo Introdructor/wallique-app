@@ -380,3 +380,33 @@ class _DetailsPageState extends State<DetailsPage> {
         altProgress = altProgress;
       });
 
+      openCompleteDialog("Home Screen Set Successfully");
+    }, onError: (error) {
+      setState(() {
+        downloading = false;
+      });
+      if (kDebugMode) {
+        print("ERROR OCCURED");
+      }
+    });
+  }
+
+  _setAsBothWallpaper() {
+    Platform.isIOS
+        ? setState(() {
+            altProgress = "iOS is not supported";
+          })
+        : progressString =
+            Wallpaper.imageDownloadProgress(widget.wallpaper!.url);
+    // progress string
+    progressString.listen((event) {
+      setState(() {
+        downloading = true;
+        altProgress = "Setting Your Both Home & Lock Screen\nProgress: $event";
+      });
+    }, onDone: () async {
+      altProgress = await Wallpaper.bothScreen(
+        width: MediaQuery.of(context).size.width,
+        height: MediaQuery.of(context).size.height * 0.80,
+      );
+
