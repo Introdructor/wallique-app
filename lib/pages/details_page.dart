@@ -223,3 +223,43 @@ class _DetailsPageState extends State<DetailsPage> {
               children: <Widget>[
                 Column(
                   children: [
+                    GestureDetector(
+                      child: Container(
+                        height: 50,
+                        width: 50,
+                        decoration: BoxDecoration(
+                            color: Colors.redAccent,
+                            shape: BoxShape.circle,
+                            boxShadow: <BoxShadow>[
+                              BoxShadow(
+                                  color: Colors.grey[400]!,
+                                  blurRadius: 10,
+                                  offset: const Offset(2, 2)),
+                            ]),
+                        child: const Icon(
+                          Icons.format_paint,
+                          color: Colors.white,
+                        ),
+                      ),
+                      onTap: () async {
+                        final ib = context.read<InternetBloc>();
+                        await ib.checkInternet();
+                        if (ib.hasInternet == false) {
+                          setState(() {
+                            altProgress = "Check your internet connection!";
+                          });
+                        } else {
+                          openSetDialog();
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 10),
+                    Text("Set Wallpaper",
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                            fontSize: 13,
+                            color: Colors.grey[800],
+                            fontWeight: FontWeight.w600)),
+                  ],
+                ),
+                const SizedBox(width: 20),
