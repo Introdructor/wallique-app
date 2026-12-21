@@ -23,3 +23,43 @@ class _SignInPageState extends State<SignInPage> {
   final RoundedLoadingButtonController _roundedLoadingButtonController =
       RoundedLoadingButtonController();
 
+  // functions for handling guest, google and after login
+  handleGuestUser() async {
+    final signinBloc = context.read<SignInBloc>();
+    await signinBloc.setGuestUser().then((_) {
+      if (widget.closeDialogOption == null ||
+          widget.closeDialogOption == false) {
+        Future.delayed(const Duration(milliseconds: 500))
+            .then((value) => nextScreenReplace(context, const HomeScreen()));
+      } else {
+        Navigator.pop(context);
+      }
+    });
+  }
+
+  Future handleGoogleSignIN() async {
+    final signinBloc = context.read<SignInBloc>();
+    final internetBloc = context.read<InternetBloc>();
+    await internetBloc.checkInternet();
+    if (internetBloc.hasInternet == false) {
+      openSnackBar(context, "Check your internet connection!", Colors.red);
+      _roundedLoadingButtonController.reset();
+    } else {
+      await signinBloc.signInWithGoogle().then((_) {
+        if (signinBloc.hasError == true) {
+          openSnackBar(context, "Something is wrong. Please try again later!",
+              Colors.red);
+          _roundedLoadingButtonController.reset();
+        } else {
+          signinBloc.checkUserExists().then((isUserExists) async {
+            if (isUserExists == true) {
+              await signinBloc
+                  .getUserDataFromFirestore(signinBloc.uid)
+                  .then((value) => signinBloc.guestSignOut())
+                  .then((value) => signinBloc
+                      .saveDataToSP()
+                      .then((value) => signinBloc.setSignIn().then((value) {
+                            _roundedLoadingButtonController.success();
+                            handleAfterSignUpGoogle();
+                          })));
+            } else {
