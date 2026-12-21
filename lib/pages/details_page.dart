@@ -618,3 +618,30 @@ class _DetailsPageState extends State<DetailsPage> {
         });
   }
 
+  // handling the settings open dialog
+  handleDownload() async {
+    final ib = context.read<InternetBloc>();
+    await ib.checkInternet();
+    if (ib.hasInternet == true) {
+      var response = await Dio()
+          .get(widget.wallpaper!.url,
+              options: Options(responseType: ResponseType.bytes))
+          .whenComplete(() {
+        Future.delayed(const Duration(milliseconds: 200));
+        openCompleteDialog("Wallpaper Saved To Gallery");
+      });
+      final result = await ImageGallerySaver.saveImage(
+          Uint8List.fromList(response.data),
+          quality: 100,
+          name:
+              "${Config().appName}-${widget.wallpaper!.collections}-${widget.wallpaper!.author}-${widget.wallpaper!.name}}");
+      setState(() {
+        altProgress = "Download Complete\nCheck Your Gallery!!";
+      });
+    } else {
+      setState(() {
+        altProgress = "Check your Internet Connection!";
+      });
+    }
+  }
+}
