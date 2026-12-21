@@ -38,3 +38,43 @@ class MyApp extends StatelessWidget {
           brightness: Brightness.dark,
           fontFamily: "Poppins",
           appBarTheme: const AppBarTheme(
+            systemOverlayStyle: SystemUiOverlayStyle(
+              statusBarIconBrightness: Brightness.light,
+              statusBarColor: Colors.transparent,
+            ),
+            color: Color(0xFF1E1E1E), // Dark gray color
+            titleTextStyle: TextStyle(
+              color: Colors.white,
+              fontSize: 18,
+              fontFamily: "Poppins",
+              fontWeight: FontWeight.w600,
+            ),
+            elevation: 0,
+            iconTheme: IconThemeData(
+              color: Colors.white,
+            ),
+          ),
+          textTheme: const TextTheme(
+            titleLarge: TextStyle(
+              color: Colors.white,
+              fontFamily: "Poppins",
+              fontWeight: FontWeight.w600,
+              fontSize: 18,
+            ),
+          ),
+          scaffoldBackgroundColor: Color(0xFF121212), // Dark gray background
+          primaryColor: Color(0xFF1E1E1E),
+          colorScheme: ColorScheme.dark(
+            primary: Color(0xFF1E1E1E),
+            secondary: Colors.white,
+          ),
+          iconTheme: IconThemeData(color: Colors.white),
+          buttonTheme: ButtonThemeData(buttonColor: Colors.white),
+        ),
+        // ThemeData(
+        //     fontFamily: "Poppins",
+        //     appBarTheme: const AppBarTheme(
+        //       systemOverlayStyle: SystemUiOverlayStyle(
+        //         statusBarIconBrightness: Brightness.dark,
+        //         statusBarColor: Colors.transparent,
+        //       ),
