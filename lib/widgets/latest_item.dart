@@ -50,3 +50,43 @@ class _LatestItemsState extends State<LatestItems>
   Future<Null> _getData() async {
     final db = context.read<DataBloc>();
 
+    if (_lastVisible == null) {
+      data = db.allWallpapers;
+    } else {}
+
+    setState(() => _isLoading = false);
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return Column(
+      children: [
+        Expanded(
+          child: StaggeredGridView.countBuilder(
+            controller: scrollController,
+            crossAxisCount: 4,
+            itemCount: data.length + 1,
+            itemBuilder: (BuildContext context, int index) {
+              if (index < data.length) {
+                final Wallpaper d = data[index];
+                return GestureDetector(
+                  child: Stack(
+                    children: <Widget>[
+                      Hero(
+                          tag: 'latest$index',
+                          child: cachedImage(d.thumbnail)),
+                      Positioned(
+                        bottom: 0,
+                        left: 0,
+                        right: 50,
+                        child: Container(
+                          decoration: BoxDecoration(
+                              color: Colors.black.withOpacity(0.5),
+                              borderRadius: const BorderRadius.only(
+                                  bottomLeft: Radius.circular(10),
+                                  topRight: Radius.circular(20))),
+                          child: Padding(
+                            padding: const EdgeInsets.all(5),
+                            child: Column(
