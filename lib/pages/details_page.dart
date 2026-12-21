@@ -103,3 +103,43 @@ class _DetailsPageState extends State<DetailsPage> {
                 );
               },
               placeholder: (context, url) => const Icon(Icons.image),
+              errorWidget: (context, url, error) =>
+                  const Center(child: Icon(Icons.error)),
+            ),
+          ),
+        ),
+        Positioned(
+          top: 40,
+          right: 20,
+          child: GestureDetector(
+            child: Container(
+                height: 40,
+                width: 40,
+                decoration: const BoxDecoration(
+                    color: Colors.white, shape: BoxShape.circle),
+                child: _buildLoveIcons(sb.uid)),
+            onTap: () {
+              _loveIconPressed();
+            },
+          ),
+        ),
+        Positioned(
+          top: 40,
+          left: 20,
+          child: GestureDetector(
+            child: Container(
+              height: 40,
+              width: 40,
+              decoration: const BoxDecoration(
+                  color: Colors.white, shape: BoxShape.circle),
+              child: const Icon(
+                Icons.close,
+                size: 25,
+                color: Color(0xFF1E1E1E),
+              ),
+            ),
+            onTap: () {
+              Navigator.pop(context);
+            },
+          ),
+        )
