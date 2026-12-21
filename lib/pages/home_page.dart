@@ -251,3 +251,43 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ]),
                 //dots indicator
+                db.allWallpapers.isEmpty
+                    ? const SizedBox.shrink()
+                    : DotsIndicator(
+                        dotsCount: db.allWallpapers.length < 6
+                            ? db.allWallpapers.length
+                            : 6,
+                        position: listIndex.toDouble(),
+                        decorator: DotsDecorator(
+                          activeColor: const Color(0xfff80759),
+                          color: Colors.grey,
+                          spacing: const EdgeInsets.all(3),
+                          size: const Size.square(6.0),
+                          activeSize: const Size(18.0, 6.0),
+                          activeShape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10.0)),
+                        ),
+                      ),
+                const Spacer(),
+                Container(
+                  height: MediaQuery.of(context).size.height * 0.06,
+                  width: w * 0.80,
+                  decoration: BoxDecoration(
+                      color: Colors.grey[200],
+                      borderRadius: BorderRadius.circular(30)),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: <Widget>[
+                      // home
+                      IconButton(
+                          icon: Icon(FontAwesomeIcons.home,
+                              color: Colors.black.withOpacity(1), size: 20),
+                          onPressed: () {}),
+                      // categories
+                      IconButton(
+                        icon: Icon(FontAwesomeIcons.thLarge,
+                            color: Colors.grey[600], size: 20),
+                        onPressed: () {
+                          Navigator.push(
+                              context,
+                              MaterialPageRoute(
