@@ -66,3 +66,43 @@ void showUserInfo(context, name, email, imageUrl) {
                           style: TextStyle(color: Colors.white)),
                     ),
                     onTap: () {
+                      Navigator.pop(context);
+                    })
+              ],
+            ),
+          ),
+        );
+      });
+}
+
+showGuestUserInfo(context) {
+  showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          contentPadding:
+              const EdgeInsets.only(top: 40, left: 0, bottom: 0, right: 0),
+          content: Container(
+            height: 350,
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  Container(
+                      height: 80,
+                      width: 80,
+                      decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.grey[300],
+                          image: !context.watch<SignInBloc>().isSignedIn ||
+                                  context.watch<SignInBloc>().imageUrl == null
+                              ? DecorationImage(
+                                  image: AssetImage(Config().guestAvatar))
+                              : DecorationImage(
+                                  image: CachedNetworkImageProvider(
+                                      context.watch<SignInBloc>().imageUrl!)))),
+                  const SizedBox(height: 20),
+                  const Text("Hi there",
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
