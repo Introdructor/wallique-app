@@ -38,3 +38,40 @@ class ShimmerLoadingWidget extends StatelessWidget {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Container(
+                                    height: 15,
+                                    width: 120,
+                                    decoration: BoxDecoration(
+                                        color: Colors.black12,
+                                        borderRadius:
+                                            BorderRadius.circular(25)),
+                                  ),
+                                  const SizedBox(height: 20),
+                                  Container(
+                                      height: 10,
+                                      width: 200,
+                                      decoration: BoxDecoration(
+                                          color: Colors.black12,
+                                          borderRadius:
+                                              BorderRadius.circular(25)))
+                                ],
+                              ),
+                              const CircleAvatar(
+                                radius: 18,
+                                backgroundColor: Colors.black26,
+                              )
+                            ],
+                          ),
+                        )),
+                  ],
+                ))
+          ],
+        ),
+        baseColor: Colors.black87,
+        highlightColor: Colors.white54);
+  }
+}
+
