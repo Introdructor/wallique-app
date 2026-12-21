@@ -38,3 +38,43 @@ class _CategoryPageState extends State<CategoryPage> {
             return GestureDetector(
               child: Container(
                 decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  color: Colors.grey[300],
+                  image: DecorationImage(
+                    fit: BoxFit.cover,
+                    image: CachedNetworkImageProvider(
+                      databloc.categories[index]['thumbnail']!,
+                    ),
+                  ),
+                ),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.15),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Center(
+                    child: Text(
+                      databloc.categories[index]['name']!,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => CategoryItemPage(
+                      title: databloc.categories[index]['name']!,
+                      selectedCatagory: databloc.categories[index]['name']!,
+                    ),
+                  ),
+                );
+              },
+            );
+          },
+        ),
