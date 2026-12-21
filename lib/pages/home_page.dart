@@ -291,3 +291,37 @@ class _HomeScreenState extends State<HomeScreen> {
                           Navigator.push(
                               context,
                               MaterialPageRoute(
+                                  builder: (context) => const CategoryPage()));
+                        },
+                      ),
+                      //
+                      IconButton(
+                        icon: Icon(FontAwesomeIcons.solidCompass,
+                            color: Colors.grey[600], size: 20),
+                        onPressed: () {
+                          Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (context) => const ExplorePage()));
+                        },
+                      ),
+                      IconButton(
+                        icon: Icon(FontAwesomeIcons.solidHeart,
+                            color: Colors.grey[600], size: 20),
+                        onPressed: () {
+                          Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (context) => FavouritePage(
+                                      uid: context.read<SignInBloc>().uid)));
+                        },
+                      )
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 30),
+                // bottom navigation bar
+              ]),
+            ));
+  }
+}
