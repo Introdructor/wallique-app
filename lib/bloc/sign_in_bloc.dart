@@ -202,3 +202,28 @@ class SignInBloc extends ChangeNotifier {
     notifyListeners();
   }
 
+  // getting total user count
+  Future<int> getTotalUserCount() async {
+    const String fieldName = 'count';
+    final DocumentReference ref =
+        _firebaseFirestore.collection("item_count").doc("users_count");
+    DocumentSnapshot snap = await ref.get();
+    if (snap.exists == true) {
+      int itemCount = snap[fieldName] ?? 0;
+      return itemCount;
+    } else {
+      await ref.set({fieldName: 0});
+      return 0;
+    }
+  }
+
+  // adding current user to count
+  Future increaseUserCount() async {
+    await getTotalUserCount().then((int docCount) async {
+      await _firebaseFirestore
+          .collection("item_count")
+          .doc("users_count")
+          .update({"count": docCount + 1});
+    });
+  }
+}
