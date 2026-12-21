@@ -53,3 +53,43 @@ class _CategoryItemPageState extends State<CategoryItemPage> {
     }
   }
 
+  List<Wallpaper> _filteredWallpapers(
+      List<Wallpaper> allWallpapers, String category) {
+    return allWallpapers
+        .where((wallpaper) => wallpaper.collections == category)
+        .toList();
+  }
+
+  Future<Null> _getData() async {
+    final db = context.read<DataBloc>();
+
+    if (_lastVisible == null) {
+      data = _filteredWallpapers(db.allWallpapers, widget.selectedCatagory!);
+    } else {}
+
+    setState(() => _isLoading = false);
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Color(0xFF1E1E1E),
+      appBar: AppBar(
+        centerTitle: false,
+        title: Text(
+          widget.title!,
+          style: const TextStyle(color: Colors.white),
+        ),
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: StaggeredGridView.countBuilder(
+              crossAxisCount: 4,
+              controller: scrollController,
+              itemCount: data.length + 1,
+              itemBuilder: (BuildContext context, int index) {
+                if (index < data.length) {
+                  final Wallpaper d = data[index];
+                  return GestureDetector(
