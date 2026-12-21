@@ -63,3 +63,43 @@ class _FavouritePageState extends State<FavouritePage> {
                             title: "No Wallpaper are saved to your collection!",
                             icon: FontAwesomeIcons.heart);
                       } else if (snapshot.hasError) {
+                        return const Center(child: Text("Error"));
+                      } else if (!snapshot.hasData) {
+                        return const Center(child: CircularProgressIndicator());
+                      } else {
+                        return _buildList(snapshot.data);
+                      }
+                    },
+                  );
+                },
+              ));
+  }
+
+  // building the snapshot list
+  Widget _buildList(List<Wallpaper> wallpapers) {
+    return StaggeredGridView.countBuilder(
+        crossAxisCount: 4,
+        itemBuilder: (BuildContext context, int index) {
+          Wallpaper wallpaper = wallpapers[index];
+          return GestureDetector(
+              child: Stack(children: <Widget>[
+                Hero(tag: wallpaper.name, child: cachedImage(wallpaper.thumbnail)),
+                // category name
+                Positioned(
+                    bottom: 0,
+                    left: 0,
+                    right: 50,
+                    child: Container(
+                      decoration: BoxDecoration(
+                          color: Colors.black.withOpacity(0.5),
+                          borderRadius: const BorderRadius.only(
+                              bottomLeft: Radius.circular(10),
+                              topRight: Radius.circular(20))),
+                      child: Padding(
+                        padding: const EdgeInsets.all(5.0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              Config().hashTag,
+                              style: const TextStyle(
