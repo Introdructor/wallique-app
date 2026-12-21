@@ -28,3 +28,28 @@ class _CategoryItemPageState extends State<CategoryItemPage> {
   late bool _isLoading;
   late List<Wallpaper> data;
 
+  // init state
+  @override
+  void initState() {
+    scrollController = ScrollController()..addListener(_scrollListener);
+    _isLoading = true;
+    _getData();
+    super.initState();
+  }
+
+  @override
+  void dispose() {
+    scrollController!.removeListener(_scrollListener);
+    super.dispose();
+  }
+
+  void _scrollListener() {
+    if (!_isLoading) {
+      if (scrollController!.position.pixels ==
+          scrollController!.position.maxScrollExtent) {
+        setState(() => _isLoading = true);
+        _getData();
+      }
+    }
+  }
+
