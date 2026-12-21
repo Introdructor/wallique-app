@@ -38,3 +38,27 @@ class _ExplorePageState extends State<ExplorePage>
                 Tab(
                   child: Text("Trending"),
                   icon: Icon(Icons.trending_up),
+                ),
+                Tab(child: Text("Latest"), icon: Icon(Icons.star))
+              ],
+              labelColor: Colors.white,
+              indicatorColor: Colors.white,
+              unselectedLabelColor: Colors.grey[600],
+            ),
+          ),
+        ),
+        body: Column(
+          children: [
+            Expanded(
+              child: TabBarView(
+                controller: tabController,
+                children: const [
+                  TrendingPostsTab(),
+                  LatestItems(),
+                ],
+              ),
+            )
+          ],
+        ));
+  }
+}
