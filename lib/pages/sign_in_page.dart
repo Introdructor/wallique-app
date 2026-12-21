@@ -131,3 +131,43 @@ class _SignInPageState extends State<SignInPage> {
                         style: TextStyle(fontSize: 15, color: Colors.grey[200]))
                   ],
                 )),
+            // rounded google button
+            Flexible(
+                flex: 2,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    SizedBox(
+                      height: 45,
+                      width: MediaQuery.of(context).size.width * 0.70,
+                      child: RoundedLoadingButton(
+                        successColor: Colors.red,
+                        child: const Wrap(
+                          children: [
+                            Icon(
+                              FontAwesomeIcons.google,
+                              size: 25,
+                              color: Colors.white,
+                            ),
+                            SizedBox(
+                              width: 15,
+                            ),
+                            Text(
+                              'Sign In with Google',
+                              style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w500,
+                                  color: Colors.white),
+                            )
+                          ],
+                        ),
+                        controller: _roundedLoadingButtonController,
+                        onPressed: () => handleGoogleSignIN(),
+                        width: MediaQuery.of(context).size.width * 0.80,
+                        color: Colors.red,
+                        elevation: 0,
+                        borderRadius: 25,
+                      ),
+                    ),
+                  ],
+                ))
