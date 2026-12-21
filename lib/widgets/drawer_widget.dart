@@ -145,3 +145,43 @@ class _DrawerWidgetState extends State<DrawerWidget> {
                                       Icon(
                                         FontAwesomeIcons.signOutAlt,
                                         color: Colors.grey,
+                                        size: 22,
+                                      ),
+                                      SizedBox(width: 20),
+                                      Text("Logout",
+                                          style: TextStyle(
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.w500))
+                                    ])),
+                              ),
+                              onTap: () {
+                                Navigator.pop(context);
+                                openLogoutDialogWidget(widget.ctx);
+                              }),
+                        ],
+                      )
+              ])
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // logout widget
+  Future openLogoutDialogWidget(context1) async {
+    showDialog(
+        context: context1,
+        builder: (BuildContext context) {
+          return AlertDialog(
+            title: const Text("Logout?",
+                style: TextStyle(fontWeight: FontWeight.w600)),
+            content: const Text("Do you really want to logout?"),
+            actions: <Widget>[
+              TextButton(
+                child: const Text("YES", style: TextStyle(color: Colors.red)),
+                onPressed: () async {
+                  Navigator.pop(context);
+                  final sb = context.read<SignInBloc>();
+                  await sb.userSignOut().then((value) => nextScreenReplace(context1, const SignInPage()));
+                },
