@@ -60,3 +60,31 @@ class SignInBloc extends ChangeNotifier {
         final User userDetails =
             (await _firebaseAuth.signInWithCredential(credential)).user!;
 
+        // saving user data
+        _name = userDetails.displayName;
+        _email = userDetails.email;
+        _imageUrl = userDetails.photoURL;
+        _uid = userDetails.uid;
+        _hasError = false;
+        notifyListeners();
+      } catch (e) {
+        _hasError = true;
+        _errorCode = e.toString();
+        notifyListeners();
+      }
+    } else {
+      _hasError = true;
+      notifyListeners();
+    }
+  }
+
+  // sign our
+  Future userSignOut() async {
+    await _firebaseAuth.signOut();
+    await _googleSignIn.signOut();
+    await clearAllData();
+    _isSignedIn = false;
+    _guestUser = false;
+    notifyListeners();
+  }
+
