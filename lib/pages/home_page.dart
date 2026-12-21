@@ -91,3 +91,43 @@ class _HomeScreenState extends State<HomeScreen> {
                       IconButton(
                           onPressed: () {
                             _scaffoldKey.currentState!.openDrawer();
+                          },
+                          icon: const Icon(FontAwesomeIcons.stream,
+                              size: 20, color: Colors.white)),
+                      const SizedBox(width: 8),
+                      Shimmer.fromColors(
+                          child: Text(Config().appName,
+                              style: const TextStyle(
+                                fontSize: 18,
+                                color: Colors.black,
+                                fontWeight: FontWeight.w800,
+                              )),
+                          baseColor: const Color(0xffbc4e9c),
+                          highlightColor: const Color(0xfff80759)),
+                      const Spacer(),
+                      GestureDetector(
+                        child: Container(
+                          height: 40,
+                          width: 40,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.grey[300],
+                            image: !context.watch<SignInBloc>().isSignedIn ||
+                                    context.watch<SignInBloc>().imageUrl == null
+                                ? DecorationImage(
+                                    image: AssetImage(Config().guestAvatar))
+                                : DecorationImage(
+                                    image: CachedNetworkImageProvider(
+                                        context.watch<SignInBloc>().imageUrl!)),
+                          ),
+                        ),
+                        onTap: () {
+                          !signinbloc.isSignedIn
+                              ? showGuestUserInfo(context)
+                              : showUserInfo(context, signinbloc.name,
+                                  signinbloc.email, signinbloc.imageUrl);
+                        },
+                      ),
+                      const SizedBox(width: 10)
+                    ])),
+                // carousel effect
