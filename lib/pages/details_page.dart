@@ -555,3 +555,39 @@ class _DetailsPageState extends State<DetailsPage> {
     }
   }
 
+  // pressing the loved icon
+  _loveIconPressed() async {
+    final sb = context.read<SignInBloc>();
+    if (sb.guestUser == false) {
+      final db = context.read<DataBloc>();
+      context
+          .read<UserBloc>()
+          .handleLoveIconBeingClicked(context, widget.wallpaper!, sb.uid!, db);
+    } else {
+      await showGuestUserInfo(context);
+    }
+  }
+
+  //handling the storage permission
+  handleStoragePermission() async {
+    await Permission.manageExternalStorage.request().then((value) async {
+      if (await Permission.manageExternalStorage.status == PermissionStatus.granted) {
+        await handleDownload();
+      } else if (await Permission.manageExternalStorage.status == PermissionStatus.denied) {
+        CoolAlert.show(
+          context: context,
+          type: CoolAlertType.error,
+          text: "Permission Denied",
+          confirmBtnColor: Colors.red,
+          confirmBtnText: "OK",
+          title: "Error",
+          borderRadius: 20,
+          backgroundColor: Colors.white,
+        );
+      } else if (await Permission.manageExternalStorage.status ==
+          PermissionStatus.permanentlyDenied) {
+        askOpenSettingDialog();
+      }
+    });
+  }
+
