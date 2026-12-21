@@ -185,3 +185,9 @@ class _DrawerWidgetState extends State<DrawerWidget> {
                   final sb = context.read<SignInBloc>();
                   await sb.userSignOut().then((value) => nextScreenReplace(context1, const SignInPage()));
                 },
+              )
+            ],
+          );
+        });
+  }
+}
