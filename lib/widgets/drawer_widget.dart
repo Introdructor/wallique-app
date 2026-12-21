@@ -27,3 +27,41 @@ class _DrawerWidgetState extends State<DrawerWidget> {
   final GoogleSignIn googleSignIn = GoogleSignIn();
   final TextEditingController textEditingController = TextEditingController();
 
+  final List title = [
+    'Categories',
+    'Explore',
+    'Saved Items',
+    'About Us',
+    'Rate & Review',
+  ];
+
+  final List icon = [
+    FontAwesomeIcons.thLarge,
+    FontAwesomeIcons.solidCompass,
+    FontAwesomeIcons.solidHeart,
+    FontAwesomeIcons.info,
+    FontAwesomeIcons.star,
+  ];
+
+  // rate and review
+  void handleRating() {
+    LaunchReview.launch(
+        androidAppId: Config().packageName,
+        iOSAppId: Config().iOSAppId,
+        writeReview: true);
+  }
+
+  // aboutApp
+  aboutAppDialog() {
+    showDialog(
+        context: context,
+        builder: (BuildContext context) {
+          return AboutDialog(
+              applicationVersion: Config().appVersion,
+              applicationName: Config().appName,
+              applicationLegalese: "Designed & Developed By\nIntrodructor",
+              applicationIcon: Image(
+                  image: AssetImage(Config().appIcon), height: 40, width: 40));
+        });
+  }
+
