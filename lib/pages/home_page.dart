@@ -211,3 +211,43 @@ class _HomeScreenState extends State<HomeScreen> {
                                                                     .white,
                                                                 fontSize: 14),
                                                           ),
+                                                          Text(
+                                                            i.name,
+                                                            style: const TextStyle(
+                                                                decoration:
+                                                                    TextDecoration
+                                                                        .none,
+                                                                color: Colors
+                                                                    .white,
+                                                                fontSize: 25),
+                                                          )
+                                                        ],
+                                                      ),
+                                                    ),
+                                                    const Spacer(),
+                                                  ],
+                                                )),
+                                          ),
+                                        ),
+                                        placeholder: (context, url) =>
+                                            const ShimmerLoadingWidget(),
+                                        errorWidget: (context, url, error) =>
+                                            const Icon(
+                                          Icons.error,
+                                          size: 40,
+                                        ),
+                                      ),
+                                      onTap: () {
+                                        Navigator.push(
+                                            context,
+                                            MaterialPageRoute(
+                                                builder: (context) =>
+                                                    DetailsPage(wallpaper: i)));
+                                      },
+                                    ));
+                              },
+                            );
+                          }).toList(),
+                  ),
+                ]),
+                //dots indicator
