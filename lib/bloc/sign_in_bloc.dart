@@ -119,3 +119,32 @@ class SignInBloc extends ChangeNotifier {
     notifyListeners();
   }
 
+  // saving data to firestore
+  Future saveToFirestore() async {
+    final DocumentReference ref =
+        _firebaseFirestore.collection("users").doc(uid);
+    await ref.set({
+      "name": _name,
+      "email": _email,
+      "uid": _uid,
+      "image_url": _imageUrl,
+      "timestamp": timeStamp,
+      "loved_items": [],
+    });
+  }
+
+  // getting data from firestore
+  Future getUserDataFromFirestore(uid) async {
+    await _firebaseFirestore
+        .collection("users")
+        .doc(uid)
+        .get()
+        .then((DocumentSnapshot snap) {
+      _uid = snap['uid'];
+      _name = snap['name'];
+      _email = snap['email'];
+      _imageUrl = snap['image_url'];
+    });
+    notifyListeners();
+  }
+
