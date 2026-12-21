@@ -148,3 +148,30 @@ class SignInBloc extends ChangeNotifier {
     notifyListeners();
   }
 
+  // getting timestamp
+  Future getTimeStamp() async {
+    DateTime now = DateTime.now();
+    String _timeStamp = DateFormat('yyyyMMddHHmmss').format(now);
+    timeStamp = _timeStamp;
+  }
+
+  // saving data to shared preference
+  Future saveDataToSP() async {
+    SharedPreferences sharedPreferences = await SharedPreferences.getInstance();
+    await sharedPreferences.setString("name", _name!);
+    await sharedPreferences.setString("email", _email!);
+    await sharedPreferences.setString("image_url", _imageUrl!);
+    await sharedPreferences.setString("uid", _uid!);
+  }
+
+  // getting data from shared preference
+  Future getDataFromSP() async {
+    final SharedPreferences sp = await SharedPreferences.getInstance();
+    _name = sp.getString("name");
+    _email = sp.getString("email");
+    _uid = sp.getString("uid");
+    _imageUrl = sp.getString("image_url");
+
+    notifyListeners();
+  }
+
