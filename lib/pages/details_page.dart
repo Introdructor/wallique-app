@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui' as ui;
 import 'package:gal/gal.dart';
 import 'package:walpixapp/utils/wallpaper_setter.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -6,10 +7,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'package:provider/provider.dart';
 
-import 'package:sliding_up_panel/sliding_up_panel.dart';
 import 'package:walpixapp/bloc/ads_bloc.dart';
 import 'package:walpixapp/bloc/data_bloc.dart';
 import 'package:walpixapp/bloc/internet_bloc.dart';
@@ -35,13 +36,59 @@ class _DetailsPageState extends State<DetailsPage> {
   final scaffoldKey = GlobalKey<ScaffoldState>();
   String altProgress = "Set as Wallpaper or Download";
   bool downloading = false;
-  PanelController pannelController = PanelController();
   late Stream<String> progressString;
 
-  // icons
-  Icon dropIcon = const Icon(Icons.arrow_upward, color: Colors.white);
-  Icon upIcon = const Icon(Icons.arrow_upward, color: Colors.white);
-  Icon downIcon = const Icon(Icons.arrow_downward, color: Colors.white);
+  bool expanded = true;
+  List<Color> palette = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPalette();
+  }
+
+  // Picks up to five distinct, common colours from a tiny copy of the image.
+  void _loadPalette() {
+    final stream = ResizeImage(
+            CachedNetworkImageProvider(widget.wallpaper!.thumbnail),
+            width: 48)
+        .resolve(ImageConfiguration.empty);
+    late final ImageStreamListener listener;
+    listener = ImageStreamListener((info, _) async {
+      stream.removeListener(listener);
+      final data =
+          await info.image.toByteData(format: ui.ImageByteFormat.rawRgba);
+      info.dispose();
+      if (data == null || !mounted) return;
+      final buckets = <int, List<int>>{};
+      for (var i = 0; i + 3 < data.lengthInBytes; i += 4) {
+        final r = data.getUint8(i);
+        final g = data.getUint8(i + 1);
+        final b = data.getUint8(i + 2);
+        final sum = buckets.putIfAbsent(
+            (r >> 5) << 6 | (g >> 5) << 3 | (b >> 5), () => [0, 0, 0, 0]);
+        sum[0] += r;
+        sum[1] += g;
+        sum[2] += b;
+        sum[3]++;
+      }
+      final sorted = buckets.values.toList()
+        ..sort((a, b) => b[3].compareTo(a[3]));
+      final picked = <List<int>>[];
+      for (final v in sorted) {
+        final c = [v[0] ~/ v[3], v[1] ~/ v[3], v[2] ~/ v[3]];
+        if (picked.every((o) =>
+            (o[0] - c[0]).abs() + (o[1] - c[1]).abs() + (o[2] - c[2]).abs() >
+            60)) {
+          picked.add(c);
+        }
+        if (picked.length == 5) break;
+      }
+      setState(() => palette =
+          picked.map((c) => Color.fromARGB(255, c[0], c[1], c[2])).toList());
+    }, onError: (_, __) => stream.removeListener(listener));
+    stream.addListener(listener);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -54,27 +101,17 @@ class _DetailsPageState extends State<DetailsPage> {
         : Scaffold(
             backgroundColor: const Color(0xFF1E1E1E),
             key: scaffoldKey,
-            body: SlidingUpPanel(
-                controller: pannelController,
-                color: Colors.white.withOpacity(0.9),
-                minHeight: 120,
-                maxHeight: 450,
-                backdropEnabled: false,
-                borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(20),
-                    topRight: Radius.circular(20)),
-                body: panelBodyUI(h, w),
-                panel: panelUI(db),
-                onPanelClosed: () {
-                  setState(() {
-                    dropIcon = upIcon;
-                  });
-                },
-                onPanelOpened: () {
-                  setState(() {
-                    dropIcon = downIcon;
-                  });
-                }),
+            body: Stack(
+              children: [
+                panelBodyUI(h, w),
+                Positioned(
+                  left: 16,
+                  right: 16,
+                  bottom: MediaQuery.of(context).padding.bottom + 16,
+                  child: panelUI(db),
+                ),
+              ],
+            ),
           );
   }
 
@@ -144,178 +181,133 @@ class _DetailsPageState extends State<DetailsPage> {
     );
   }
 
-  // floating ui
+  // floating glass card
   Widget panelUI(db) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        GestureDetector(
+    final radius = BorderRadius.circular(28);
+    return ClipRRect(
+      borderRadius: radius,
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+        child: GestureDetector(
+          onTap: () => setState(() => expanded = !expanded),
           child: Container(
-            padding: const EdgeInsets.only(top: 10),
-            width: double.infinity,
-            child: CircleAvatar(
-              backgroundColor: Colors.black,
-              child: dropIcon,
+            padding: const EdgeInsets.fromLTRB(18, 8, 18, 16),
+            decoration: BoxDecoration(
+              color: Colors.black.withOpacity(0.28),
+              borderRadius: radius,
+              border: Border.all(color: Colors.white.withOpacity(0.25)),
             ),
-          ),
-          onTap: () {
-            pannelController.isPanelClosed
-                ? pannelController.open()
-                : pannelController.close();
-          },
-        ),
-        const SizedBox(height: 5),
-        Padding(
-          padding: const EdgeInsets.only(left: 20),
-          child: Row(children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  widget.wallpaper!.author,
-                  style: TextStyle(color: Colors.grey[600], fontSize: 14),
-                ),
-                Text(widget.wallpaper!.name,
-                    style: const TextStyle(
-                        color: Colors.black,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w600)),
-              ],
-            ),
-            const Spacer(),
-            // Row(
-            //   children: <Widget>[
-            //     const Icon(
-            //       Icons.favorite,
-            //       color: Colors.redAccent,
-            //       size: 22,
-            //     ),
-            //     const SizedBox(
-            //       width: 5,
-            //     ),
-            //     StreamBuilder(
-            //       stream: firebaseFirestore
-            //           .collection('contents')
-            //           .doc(widget.author)
-            //           .snapshots(),
-            //       builder: (context, AsyncSnapshot snap) {
-            //         if (!snap.hasData) return _buildLoveLogic(0);
-            //         return _buildLoveLogic(snap.data['loves']);
-            //       },
-            //     ),
-            //     const SizedBox(
-            //       width: 20,
-            //     ),
-            //   ],
-            // )
-          ]),
-        ),
-        const SizedBox(
-          height: 30,
-        ),
-        Padding(
-            padding: const EdgeInsets.only(left: 20),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.start,
-              children: <Widget>[
-                Column(
-                  children: [
-                    GestureDetector(
-                      child: Container(
-                        height: 50,
-                        width: 50,
-                        decoration: BoxDecoration(
-                            color: Colors.redAccent,
-                            shape: BoxShape.circle,
-                            boxShadow: <BoxShadow>[
-                              BoxShadow(
-                                  color: Colors.grey[400]!,
-                                  blurRadius: 10,
-                                  offset: const Offset(2, 2)),
-                            ]),
-                        child: const Icon(
-                          Icons.format_paint,
+            child: AnimatedSize(
+              duration: const Duration(milliseconds: 220),
+              alignment: Alignment.topCenter,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Icon(
+                      expanded
+                          ? Icons.keyboard_arrow_down
+                          : Icons.keyboard_arrow_up,
+                      color: Colors.white70),
+                  Text(widget.wallpaper!.name,
+                      style: const TextStyle(
                           color: Colors.white,
-                        ),
-                      ),
-                      onTap: () async {
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600)),
+                  Text(widget.wallpaper!.author,
+                      style:
+                          const TextStyle(color: Colors.white70, fontSize: 13)),
+                  if (expanded) ...[
+                    const SizedBox(height: 14),
+                    Row(children: [
+                      _actionButton(Icons.format_paint, 'Set Wallpaper',
+                          () async {
                         final ib = context.read<InternetBloc>();
                         await ib.checkInternet();
                         if (ib.hasInternet == false) {
-                          setState(() {
-                            altProgress = "Check your internet connection!";
-                          });
+                          setState(() => altProgress =
+                              'Check your internet connection!');
                         } else {
                           openSetDialog();
                         }
-                      },
-                    ),
+                      }),
+                      const SizedBox(width: 10),
+                      _actionButton(Icons.download, 'Download', handleDownload),
+                    ]),
+                    const SizedBox(height: 14),
+                    _paletteRow(),
                     const SizedBox(height: 10),
-                    Text("Set Wallpaper",
+                    Text(altProgress,
                         textAlign: TextAlign.center,
-                        style: TextStyle(
-                            fontSize: 13,
-                            color: Colors.grey[800],
-                            fontWeight: FontWeight.w600)),
+                        style: const TextStyle(
+                            color: Colors.white70, fontSize: 12)),
                   ],
-                ),
-                const SizedBox(width: 20),
-                Column(
-                  children: <Widget>[
-                    GestureDetector(
-                      child: Container(
-                        height: 50,
-                        width: 50,
-                        decoration: BoxDecoration(
-                            color: Colors.pinkAccent,
-                            shape: BoxShape.circle,
-                            boxShadow: <BoxShadow>[
-                              BoxShadow(
-                                  color: Colors.grey[400]!,
-                                  blurRadius: 10,
-                                  offset: const Offset(2, 2)),
-                            ]),
-                        child: const Icon(
-                          Icons.download,
-                          color: Colors.white,
-                        ),
-                      ),
-                      onTap: () {
-                        handleDownload();
-                      },
-                    ),
-                    const SizedBox(height: 10),
-                    Text("Download",
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                            fontSize: 13,
-                            color: Colors.grey[800],
-                            fontWeight: FontWeight.w600)),
-                    const SizedBox(width: 20),
-                  ],
-                )
-              ],
-            )),
-        const Spacer(),
-        Padding(
-          padding: const EdgeInsets.only(left: 20, right: 10),
-          child: Row(children: <Widget>[
-            Container(
-              width: 5,
-              height: 30,
-              color: Colors.blueAccent,
+                ],
+              ),
             ),
-            const SizedBox(width: 10),
-            Expanded(
-                child: Text(altProgress,
-                    style: const TextStyle(
-                        fontSize: 15,
-                        color: Colors.black87,
-                        fontWeight: FontWeight.w600)))
-          ]),
+          ),
         ),
-        const SizedBox(height: 40),
-      ],
+      ),
+    );
+  }
+
+  Widget _actionButton(IconData icon, String label, VoidCallback onTap) {
+    return Expanded(
+      child: Material(
+        color: Colors.white.withOpacity(0.18),
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, color: Colors.white, size: 20),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(label,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600)),
+                  ),
+                ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // tap a colour to copy its hex code
+  Widget _paletteRow() {
+    return SizedBox(
+      height: 30,
+      child: Row(
+        children: [
+          for (final color in palette)
+            Expanded(
+              child: GestureDetector(
+                onTap: () {
+                  final hex =
+                      '#${(color.value & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
+                  Clipboard.setData(ClipboardData(text: hex));
+                  setState(() => altProgress = 'Copied $hex');
+                },
+                child: Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 3),
+                  decoration: BoxDecoration(
+                    color: color,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: Colors.white54),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 
