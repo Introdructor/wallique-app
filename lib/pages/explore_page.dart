@@ -8,6 +8,7 @@ import 'package:wallique/pages/details_page.dart';
 import 'package:wallique/utils/picker.dart';
 import 'package:wallique/widgets/card_pager.dart';
 import 'package:wallique/widgets/glass.dart';
+import 'package:wallique/widgets/sliding_segments.dart';
 import 'package:wallique/widgets/wallpaper_card.dart';
 
 class ExplorePage extends StatefulWidget {
@@ -50,63 +51,42 @@ class _Switcher extends StatelessWidget {
   final ValueChanged<int> onSelect;
   const _Switcher({required this.selected, required this.onSelect});
 
+  static const _items = [
+    (Icons.auto_awesome, 'Daily picks'),
+    (Icons.shuffle, 'Shuffle'),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    Widget item(int i, IconData icon, String label) => Expanded(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => onSelect(i),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(icon,
-                    size: 17,
-                    color: i == selected
-                        ? scheme.primary
-                        : scheme.onSurfaceVariant),
-                const SizedBox(width: 6),
-                Text(label,
-                    style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: i == selected
-                            ? scheme.primary
-                            : scheme.onSurfaceVariant)),
-              ],
-            ),
-          ),
-        );
     return Glass(
       radius: BorderRadius.circular(28),
       child: Padding(
         padding: const EdgeInsets.all(4),
-        child: SizedBox(
+        child: SlidingSegments(
           height: 44,
-          child: Stack(children: [
-            AnimatedAlign(
-              duration: const Duration(milliseconds: 260),
-              curve: Curves.easeOutCubic,
-              alignment: Alignment(selected == 0 ? -1 : 1, 0),
-              child: FractionallySizedBox(
-                widthFactor: 0.5,
-                heightFactor: 1,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                      color: scheme.onSurface.withOpacity(0.11),
-                      borderRadius: BorderRadius.circular(24)),
-                ),
-              ),
-            ),
-            Positioned.fill(
+          count: _items.length,
+          selected: selected,
+          onSelect: onSelect,
+          labels: [for (final i in _items) i.$2],
+          itemBuilder: (context, i, amount) {
+            final color = Color.lerp(
+                scheme.onSurfaceVariant, scheme.primary, amount)!;
+            return ExcludeSemantics(
               child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    item(0, Icons.auto_awesome, 'Daily picks'),
-                    item(1, Icons.shuffle, 'Shuffle'),
-                  ]),
-            ),
-          ]),
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(_items[i].$1, size: 17, color: color),
+                  const SizedBox(width: 6),
+                  Text(_items[i].$2,
+                      style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: color)),
+                ],
+              ),
+            );
+          },
         ),
       ),
     );

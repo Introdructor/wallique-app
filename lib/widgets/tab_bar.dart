@@ -1,15 +1,44 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:wallique/widgets/sliding_segments.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:wallique/widgets/glass.dart';
 
 /// Glass tab bar whose highlight follows the pages as they slide.
-class FloatingTabBar extends StatelessWidget {
+/// Dragging across it moves the pages along with the finger.
+class FloatingTabBar extends StatefulWidget {
   final PageController controller;
   final ValueChanged<int> onTap;
 
   const FloatingTabBar(
       {Key? key, required this.controller, required this.onTap})
       : super(key: key);
+
+  @override
+  State<FloatingTabBar> createState() => _FloatingTabBarState();
+}
+
+class _FloatingTabBarState extends State<FloatingTabBar> {
+  Drag? _drag;
+
+  PageController get controller => widget.controller;
+
+  void _follow(Offset finger, Offset global, double width) {
+    final drag = _drag;
+    if (drag == null) return;
+    final position = controller.position;
+    final page = (finger.dx / width * _tabs.length - 0.5)
+        .clamp(0.0, _tabs.length - 1.0);
+    final move = position.pixels - page * position.viewportDimension;
+    drag.update(DragUpdateDetails(
+        globalPosition: global, delta: Offset(move, 0), primaryDelta: move));
+  }
+
+  void _release() {
+    // no fling: settle on the nearest page
+    _drag?.end(DragEndDetails(primaryVelocity: 0));
+    if (mounted) setState(() => _drag = null);
+  }
 
   static const _tabs = [
     (FontAwesomeIcons.home, 'Home'),
@@ -24,7 +53,20 @@ class FloatingTabBar extends StatelessWidget {
       radius: BorderRadius.circular(34),
       child: Padding(
         padding: const EdgeInsets.all(5),
-        child: SizedBox(
+        child: LayoutBuilder(
+          builder: (context, box) => GestureDetector(
+            onHorizontalDragStart: (d) {
+              if (!controller.hasClients) return;
+              setState(() => _drag = controller.position.drag(
+                  DragStartDetails(globalPosition: d.globalPosition),
+                  () => _drag = null));
+              _follow(d.localPosition, d.globalPosition, box.maxWidth);
+            },
+            onHorizontalDragUpdate: (d) =>
+                _follow(d.localPosition, d.globalPosition, box.maxWidth),
+            onHorizontalDragEnd: (_) => _release(),
+            onHorizontalDragCancel: _release,
+            child: SizedBox(
           height: 56,
           child: AnimatedBuilder(
             animation: controller,
@@ -39,12 +81,7 @@ class FloatingTabBar extends StatelessWidget {
                   child: FractionallySizedBox(
                     widthFactor: 0.25,
                     heightFactor: 1,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.12),
-                        borderRadius: BorderRadius.circular(28),
-                      ),
-                    ),
+                    child: GlassBubble(radius: 28, pressed: _drag != null),
                   ),
                 ),
                 Row(children: [
@@ -52,6 +89,8 @@ class FloatingTabBar extends StatelessWidget {
                 ]),
               ]);
             },
+          ),
+        ),
           ),
         ),
       ),
@@ -65,7 +104,7 @@ class FloatingTabBar extends StatelessWidget {
     return Expanded(
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () => onTap(i),
+        onTap: () => widget.onTap(i),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [

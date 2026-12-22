@@ -1,0 +1,141 @@
+import 'dart:ui';
+
+import 'package:flutter/material.dart';
+
+/// Frosted, tinted highlight used by the sliding pills.
+class GlassBubble extends StatelessWidget {
+  final double radius;
+  final bool pressed;
+  const GlassBubble({Key? key, required this.radius, this.pressed = false})
+      : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
+    final corners = BorderRadius.circular(radius);
+    return AnimatedScale(
+      scale: pressed ? 1.07 : 1, // lifts a little while held
+      duration: const Duration(milliseconds: 140),
+      child: DecoratedBox(
+        decoration: BoxDecoration(borderRadius: corners, boxShadow: [
+          BoxShadow(
+              color: scheme.primary.withOpacity(0.16),
+              blurRadius: 12,
+              blurStyle: BlurStyle.outer),
+        ]),
+        child: ClipRRect(
+          borderRadius: corners,
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: corners,
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color.alphaBlend(
+                        Colors.white.withOpacity(dark ? 0.14 : 0.60),
+                        scheme.primary.withOpacity(0.22)),
+                    scheme.primary.withOpacity(0.14),
+                  ],
+                ),
+                border: Border.all(
+                    color: Colors.white.withOpacity(dark ? 0.24 : 0.85)),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Segmented pill: tap a segment, or drag the highlight and let go.
+class SlidingSegments extends StatefulWidget {
+  final int count;
+  final int selected;
+  final ValueChanged<int> onSelect;
+  final List<String> labels; // for screen readers
+  /// [amount] is 1 under the highlight and 0 away from it.
+  final Widget Function(BuildContext context, int index, double amount)
+      itemBuilder;
+  final double height;
+
+  const SlidingSegments(
+      {Key? key,
+      required this.count,
+      required this.selected,
+      required this.onSelect,
+      required this.labels,
+      required this.itemBuilder,
+      this.height = 46})
+      : super(key: key);
+
+  @override
+  State<SlidingSegments> createState() => _SlidingSegmentsState();
+}
+
+class _SlidingSegmentsState extends State<SlidingSegments> {
+  double? _drag; // highlight position while the finger is down
+
+  @override
+  Widget build(BuildContext context) {
+    final count = widget.count;
+    return LayoutBuilder(builder: (context, box) {
+      double at(Offset p) =>
+          (p.dx / box.maxWidth * count - 0.5).clamp(0.0, count - 1.0);
+      void follow(Offset p) => setState(() => _drag = at(p));
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapUp: (d) => widget.onSelect(at(d.localPosition).round()),
+        onHorizontalDragStart: (d) => follow(d.localPosition),
+        onHorizontalDragUpdate: (d) => follow(d.localPosition),
+        onHorizontalDragCancel: () => setState(() => _drag = null),
+        onHorizontalDragEnd: (_) {
+          final target = (_drag ?? widget.selected.toDouble()).round();
+          setState(() => _drag = null);
+          widget.onSelect(target);
+        },
+        child: SizedBox(
+          height: widget.height,
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(end: _drag ?? widget.selected.toDouble()),
+            duration: Duration(milliseconds: _drag == null ? 240 : 0),
+            curve: Curves.easeOutCubic,
+            builder: (context, v, _) => Stack(children: [
+              Align(
+                alignment: Alignment(v / (count - 1) * 2 - 1, 0),
+                child: FractionallySizedBox(
+                  widthFactor: 1 / count,
+                  heightFactor: 1,
+                  child: GlassBubble(
+                      radius: widget.height / 2, pressed: _drag != null),
+                ),
+              ),
+              Positioned.fill(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = 0; i < count; i++)
+                      Expanded(
+                        child: Semantics(
+                          button: true,
+                          selected: i == widget.selected,
+                          label: widget.labels[i],
+                          onTap: () => widget.onSelect(i),
+                          child: widget.itemBuilder(context, i,
+                              (1 - (v - i).abs()).clamp(0.0, 1.0).toDouble()),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ]),
+          ),
+        ),
+      );
+    });
+  }
+}
