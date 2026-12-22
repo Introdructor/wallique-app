@@ -1,5 +1,6 @@
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:flutter/material.dart';
+import 'package:walpixapp/widgets/glass.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
@@ -78,8 +79,9 @@ class _HomeScreenState extends State<HomeScreen> {
         ? const NoInternetPage()
         : Scaffold(
             key: _scaffoldKey,
-            backgroundColor: const Color(0xFF1E1E1E),
+            backgroundColor: const Color(0xFF000000),
             drawer: DrawerWidget(ctx: context),
+            drawerScrimColor: Colors.black26,
             body: SafeArea(
               child: Column(children: <Widget>[
                 // navigation bar
@@ -269,24 +271,23 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ),
                 const Spacer(),
-                Container(
+                Glass(
+                  radius: BorderRadius.circular(30),
+                  child: SizedBox(
                   height: MediaQuery.of(context).size.height * 0.06,
                   width: w * 0.80,
-                  decoration: BoxDecoration(
-                      color: Colors.grey[200],
-                      borderRadius: BorderRadius.circular(30)),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
                     children: <Widget>[
                       // home
                       IconButton(
                           icon: Icon(FontAwesomeIcons.home,
-                              color: Colors.black.withOpacity(1), size: 20),
+                              color: Colors.white, size: 20),
                           onPressed: () {}),
                       // categories
                       IconButton(
                         icon: Icon(FontAwesomeIcons.thLarge,
-                            color: Colors.grey[600], size: 20),
+                            color: Colors.white54, size: 20),
                         onPressed: () {
                           Navigator.push(
                               context,
@@ -297,7 +298,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       //
                       IconButton(
                         icon: Icon(FontAwesomeIcons.solidCompass,
-                            color: Colors.grey[600], size: 20),
+                            color: Colors.white54, size: 20),
                         onPressed: () {
                           Navigator.push(
                               context,
@@ -307,7 +308,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       IconButton(
                         icon: Icon(FontAwesomeIcons.solidHeart,
-                            color: Colors.grey[600], size: 20),
+                            color: Colors.white54, size: 20),
                         onPressed: () {
                           Navigator.push(
                               context,
@@ -317,6 +318,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         },
                       )
                     ],
+                  ),
                   ),
                 ),
                 const SizedBox(height: 30),

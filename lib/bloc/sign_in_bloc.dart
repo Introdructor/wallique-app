@@ -47,8 +47,16 @@ class SignInBloc extends ChangeNotifier {
 
   // sign in with google
   Future signInWithGoogle() async {
-    final GoogleSignInAccount? googleSignInAccount =
-        await _googleSignIn.signIn();
+    GoogleSignInAccount? googleSignInAccount;
+    _errorCode = null;
+    try {
+      googleSignInAccount = await _googleSignIn.signIn();
+    } catch (e) {
+      _hasError = true;
+      _errorCode = e.toString();
+      notifyListeners();
+      return;
+    }
     if (googleSignInAccount != null) {
       try {
         final GoogleSignInAuthentication googleSignInAuthentication =

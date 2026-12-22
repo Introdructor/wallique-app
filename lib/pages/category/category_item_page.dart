@@ -75,7 +75,7 @@ class _CategoryItemPageState extends State<CategoryItemPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Color(0xFF1E1E1E),
+      backgroundColor: Color(0xFF000000),
       appBar: AppBar(
         centerTitle: false,
         title: Text(

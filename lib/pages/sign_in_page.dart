@@ -47,7 +47,7 @@ class _SignInPageState extends State<SignInPage> {
     } else {
       await signinBloc.signInWithGoogle().then((_) {
         if (signinBloc.hasError == true) {
-          openSnackBar(context, "Something is wrong. Please try again later!",
+          openSnackBar(context, "Sign-in failed: ${signinBloc.errorCode ?? 'cancelled'}",
               Colors.red);
           _roundedLoadingButtonController.reset();
         } else {
@@ -94,7 +94,7 @@ class _SignInPageState extends State<SignInPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Color(0xFF1E1E1E),
+      backgroundColor: Color(0xFF000000),
       appBar: AppBar(automaticallyImplyLeading: true, actions: [
         widget.closeDialogOption == null || widget.closeDialogOption == false
             ? TextButton(

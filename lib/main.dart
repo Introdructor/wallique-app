@@ -42,7 +42,7 @@ class MyApp extends StatelessWidget {
               statusBarIconBrightness: Brightness.light,
               statusBarColor: Colors.transparent,
             ),
-            color: Color(0xFF1E1E1E), // Dark gray color
+            color: Color(0xFF000000), // Dark gray color
             titleTextStyle: TextStyle(
               color: Colors.white,
               fontSize: 18,
@@ -62,10 +62,10 @@ class MyApp extends StatelessWidget {
               fontSize: 18,
             ),
           ),
-          scaffoldBackgroundColor: Color(0xFF121212), // Dark gray background
-          primaryColor: Color(0xFF1E1E1E),
+          scaffoldBackgroundColor: Color(0xFF000000), // Dark gray background
+          primaryColor: Color(0xFF000000),
           colorScheme: ColorScheme.dark(
-            primary: Color(0xFF1E1E1E),
+            primary: Color(0xFF000000),
             secondary: Colors.white,
           ),
           iconTheme: IconThemeData(color: Colors.white),
