@@ -6,6 +6,7 @@ import 'package:wallique/bloc/data_bloc.dart';
 import 'package:wallique/models/wallpaper_model.dart';
 import 'package:wallique/pages/details_page.dart';
 import 'package:wallique/utils/picker.dart';
+import 'package:wallique/widgets/card_pager.dart';
 import 'package:wallique/widgets/glass.dart';
 import 'package:wallique/widgets/wallpaper_card.dart';
 
@@ -97,10 +98,14 @@ class _Switcher extends StatelessWidget {
                 ),
               ),
             ),
-            Row(children: [
-              item(0, Icons.auto_awesome, 'Daily picks'),
-              item(1, Icons.shuffle, 'Shuffle'),
-            ]),
+            Positioned.fill(
+              child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    item(0, Icons.auto_awesome, 'Daily picks'),
+                    item(1, Icons.shuffle, 'Shuffle'),
+                  ]),
+            ),
           ]),
         ),
       ),
@@ -108,15 +113,53 @@ class _Switcher extends StatelessWidget {
   }
 }
 
-Widget _tile(BuildContext context, Wallpaper w, String tag) => GestureDetector(
-      onTap: () => Navigator.push(context,
-          MaterialPageRoute(builder: (context) => DetailsPage(wallpaper: w))),
-      child: WallpaperCard(
-          imageUrl: w.thumbnail,
-          heroTag: tag,
-          title: w.name,
-          subtitle: w.collections),
-    );
+/// Full-size swipeable cards with a position counter.
+class _Deck extends StatefulWidget {
+  final List<Wallpaper> picks;
+  final String tag;
+  const _Deck(this.picks, this.tag, {Key? key}) : super(key: key);
+
+  @override
+  State<_Deck> createState() => _DeckState();
+}
+
+class _DeckState extends State<_Deck> {
+  int _page = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final picks = widget.picks;
+    return Column(children: [
+      Expanded(
+        child: CardPager(
+          count: picks.length,
+          onPageChanged: (i) => setState(() => _page = i),
+          itemBuilder: (context, i, shift) => Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+            child: GestureDetector(
+              onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (context) =>
+                          DetailsPage(wallpaper: picks[i]))),
+              child: WallpaperCard(
+                  imageUrl: picks[i].thumbnail,
+                  heroTag: '${widget.tag}-$i',
+                  shift: shift,
+                  title: picks[i].name,
+                  subtitle: picks[i].collections),
+            ),
+          ),
+        ),
+      ),
+      Text(picks.isEmpty ? '' : '${_page + 1} of ${picks.length}',
+          style: TextStyle(
+              fontSize: 12,
+              color: Theme.of(context).colorScheme.onSurfaceVariant)),
+      const SizedBox(height: 8),
+    ]);
+  }
+}
 
 /// Ten wallpapers that stay the same for the whole day.
 class _DailyPicks extends StatefulWidget {
@@ -128,9 +171,7 @@ class _DailyPicks extends StatefulWidget {
 }
 
 class _DailyPicksState extends State<_DailyPicks> with WidgetsBindingObserver {
-  final _pages = PageController(viewportFraction: 0.82);
   List<Wallpaper> _picks = [];
-  int _page = 0;
 
   @override
   void initState() {
@@ -147,7 +188,6 @@ class _DailyPicksState extends State<_DailyPicks> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _pages.dispose();
     super.dispose();
   }
 
@@ -162,30 +202,7 @@ class _DailyPicksState extends State<_DailyPicks> with WidgetsBindingObserver {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Column(children: [
-      Expanded(
-        child: PageView.builder(
-          controller: _pages,
-          itemCount: _picks.length,
-          onPageChanged: (i) => setState(() => _page = i),
-          itemBuilder: (context, i) => AnimatedScale(
-            scale: i == _page ? 1 : 0.92,
-            duration: const Duration(milliseconds: 250),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-              child: _tile(context, _picks[i], 'daily$i'),
-            ),
-          ),
-        ),
-      ),
-      Text(_picks.isEmpty ? '' : '${_page + 1} of ${_picks.length}',
-          style: TextStyle(
-              fontSize: 12,
-              color: Theme.of(context).colorScheme.onSurfaceVariant)),
-      const SizedBox(height: 8),
-    ]);
-  }
+  Widget build(BuildContext context) => _Deck(_picks, 'daily');
 }
 
 /// Five random wallpapers, with a short pause between shuffles.
@@ -234,15 +251,6 @@ class _ShuffleState extends State<_Shuffle> {
     _show(await Picker.draw('shuffle', _ids, 5));
   }
 
-  Widget _cell(int i) => Expanded(
-        child: Padding(
-          padding: const EdgeInsets.all(5),
-          child: i < _picks.length
-              ? _tile(context, _picks[i], 'shuffle$i')
-              : const SizedBox.shrink(),
-        ),
-      );
-
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -250,16 +258,8 @@ class _ShuffleState extends State<_Shuffle> {
       Expanded(
         child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 350),
-          child: Padding(
-            key: ValueKey(_round),
-            padding: const EdgeInsets.symmetric(horizontal: 11),
-            // one wide picture on top, four smaller ones below
-            child: Column(children: [
-              Expanded(flex: 4, child: Row(children: [_cell(0)])),
-              Expanded(flex: 3, child: Row(children: [_cell(1), _cell(2)])),
-              Expanded(flex: 3, child: Row(children: [_cell(3), _cell(4)])),
-            ]),
-          ),
+          // a new key starts each shuffle at the first card
+          child: _Deck(_picks, 'shuffle$_round', key: ValueKey(_round)),
         ),
       ),
       Padding(
