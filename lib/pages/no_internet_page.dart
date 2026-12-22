@@ -27,7 +27,6 @@ class _NoInternetPageState extends State<NoInternetPage> {
             const SizedBox(height: 5),
             Text("No Internet Connection!",
                 style: TextStyle(
-                    color: Colors.grey[800],
                     fontSize: 18,
                     fontWeight: FontWeight.w600)),
             const SizedBox(height: 5),

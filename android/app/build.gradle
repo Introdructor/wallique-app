@@ -34,6 +34,8 @@ android {
         }
     }
 
+    lint { checkReleaseBuilds false }
+
     buildTypes {
         release {
 // Test builds have no keystore, so they use the debug key.

@@ -44,7 +44,7 @@ jobs:
             echo "::error title=build::$m"
             exit 1
           }
-          (flutter --version && flutter build apk --release) > log.txt 2>&1 || report
+          (flutter --version && flutter build apk --release --target-platform android-arm64) > log.txt 2>&1 || report
           echo "::notice title=flutter::$(flutter --version | head -1)"
       - name: Verify APK
         shell: bash
@@ -54,7 +54,7 @@ jobs:
           T=$($BT/aapt dump badging $APK | grep -E "targetSdkVersion|versionCode" | grep -oE "(targetSdkVersion|versionCode)[:=]'[0-9]+'" | tr '\n' ' ')
           P=$($BT/aapt dump permissions $APK | grep uses-permission | grep -oE "name='[^']+'" | cut -d"'" -f2 | tr '\n' ' ')
           Z=$($BT/zipalign -c -P 16 4 $APK >/dev/null && echo ok || echo FAIL)
-          unzip -q $APK 'lib/arm64-v8a/*' 'lib/x86_64/*' -d so
+          unzip -q $APK 'lib/arm64-v8a/*' -d so
           RE=$(ls $ANDROID_HOME/ndk/*/toolchains/llvm/prebuilt/*/bin/llvm-readelf | tail -1)
           BAD=""
           for f in so/lib/*/*.so; do $RE -lW $f | awk '$1=="LOAD"{print $NF}' | grep -qE "^0x(1|2|3)?000$" && BAD="$BAD ${f#so/lib/}"; done

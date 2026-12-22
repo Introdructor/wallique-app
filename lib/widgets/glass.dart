@@ -29,7 +29,9 @@ class Glass extends StatelessWidget {
         filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: tint.withOpacity(border ? 0.10 : 0.06),
+            color: onPhoto
+                ? Colors.black.withOpacity(0.28)
+                : tint.withOpacity(border ? 0.10 : 0.06),
             borderRadius: radius,
             border: border
                 ? Border.all(color: tint.withOpacity(0.18))
