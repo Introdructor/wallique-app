@@ -6,11 +6,12 @@ import 'package:gal/gal.dart';
 import 'package:wallique/utils/wallpaper_setter.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:wallique/widgets/glass.dart';
-import 'package:wallique/widgets/glass.dart';
+import 'package:wallique/widgets/glass_button.dart';
+import 'package:wallique/widgets/screen_preview.dart';
+import 'package:wallique/widgets/sliding_segments.dart';
 import 'package:flutter/services.dart';
 
 import 'package:provider/provider.dart';
@@ -37,9 +38,11 @@ class _DetailsPageState extends State<DetailsPage> {
   // initialization
   final FirebaseFirestore firebaseFirestore = FirebaseFirestore.instance;
   final scaffoldKey = GlobalKey<ScaffoldState>();
-  String altProgress = "Set as Wallpaper or Download";
+  String altProgress = ''; // short status line, hidden when empty
+  bool _busy = false; // a wallpaper is being applied or saved
+  bool _showControls = true;
+  PreviewMode _mode = PreviewMode.clean;
 
-  bool expanded = true;
   List<Color> palette = [];
 
   @override
@@ -93,216 +96,312 @@ class _DetailsPageState extends State<DetailsPage> {
 
   @override
   Widget build(BuildContext context) {
-    double h = MediaQuery.of(context).size.height;
-    double w = MediaQuery.of(context).size.width;
-    final DataBloc db = Provider.of<DataBloc>(context, listen: false);
-    final InternetBloc ib = Provider.of<InternetBloc>(context, listen: false);
-    return ib.hasInternet == false
-        ? const NoInternetPage()
-        : Scaffold(
-            backgroundColor: const Color(0xFF000000),
-            key: scaffoldKey,
-            body: Stack(
-              children: [
-                panelBodyUI(h, w),
-                Positioned(
-                  left: 16,
-                  right: 16,
-                  bottom: MediaQuery.of(context).padding.bottom + 16,
-                  child: panelUI(db),
-                ),
-              ],
+    final ib = Provider.of<InternetBloc>(context, listen: false);
+    if (ib.hasInternet == false) return const NoInternetPage();
+    return Scaffold(
+      backgroundColor: Colors.black,
+      key: scaffoldKey,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => setState(() => _showControls = !_showControls),
+            child: _wallpaper(),
+          ),
+          ScreenPreview(_mode),
+          Positioned(
+            top: 40,
+            left: 20,
+            right: 20,
+            child: _hideable(
+              const Offset(0, -2.2),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  _roundButton(
+                      'Close',
+                      const Icon(Icons.close, size: 24, color: Colors.white),
+                      () => Navigator.pop(context)),
+                  _roundButton(
+                      'Favourite',
+                      _buildLoveIcons(context.read<SignInBloc>().uid),
+                      () => _loveIconPressed()),
+                ],
+              ),
             ),
-          );
+          ),
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: MediaQuery.of(context).padding.bottom + 16,
+            child: _hideable(const Offset(0, 1.5), _panel()),
+          ),
+        ],
+      ),
+    );
   }
 
-  // background ui
-  Widget panelBodyUI(height, width) {
+  // Slides the controls away so the whole wallpaper can be seen.
+  Widget _hideable(Offset away, Widget child) => AnimatedSlide(
+        offset: _showControls ? Offset.zero : away,
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
+        child: child,
+      );
 
-    final SignInBloc sb = Provider.of<SignInBloc>(context, listen: false);
+  // The thumbnail shows at once, then the full-quality file fades in over it.
+  Widget _wallpaper() {
+    final media = MediaQuery.of(context);
     return Stack(
-      children: <Widget>[
-        Container(
-          height: height,
-          width: width,
-          color: Colors.grey[200],
-          child: Hero(
-            tag: widget.wallpaper!.name,
-            child: CachedNetworkImage(
-              imageUrl: widget.wallpaper!.thumbnail,
-              imageBuilder: (context, imageProvider) {
-                return Container(
-                  decoration: BoxDecoration(
-                      image: DecorationImage(
-                          image: imageProvider, fit: BoxFit.cover)),
-                );
-              },
-              placeholder: (context, url) => const Icon(Icons.image),
-              errorWidget: (context, url, error) =>
-                  const Center(child: Icon(Icons.error)),
-            ),
+      fit: StackFit.expand,
+      children: [
+        Hero(
+          tag: widget.wallpaper!.name,
+          child: CachedNetworkImage(
+            imageUrl: widget.wallpaper!.thumbnail,
+            memCacheWidth: 540,
+            fit: BoxFit.cover,
+            placeholder: (_, __) => const SizedBox.shrink(),
+            errorWidget: (_, __, ___) =>
+                const Center(child: Icon(Icons.error, color: Colors.white70)),
           ),
         ),
-        Positioned(
-          top: 40,
-          right: 20,
-          child: GestureDetector(
-            child: Glass(
-              onPhoto: true,
-              radius: BorderRadius.circular(22),
-              child: SizedBox(height: 44, width: 44, child: _buildLoveIcons(sb.uid)),
-            ),
-            onTap: () {
-              _loveIconPressed();
-            },
-          ),
+        CachedNetworkImage(
+          imageUrl: widget.wallpaper!.url,
+          cacheManager: fullWallpapers,
+          // Sharp on this screen, without decoding more than it can show.
+          memCacheHeight: (media.size.height * media.devicePixelRatio).round(),
+          fit: BoxFit.cover,
+          filterQuality: FilterQuality.medium,
+          fadeInDuration: const Duration(milliseconds: 450),
+          progressIndicatorBuilder: (_, __, progress) =>
+              _qualityPill(progress.progress),
+          errorWidget: (_, __, ___) => const SizedBox.shrink(),
         ),
-        Positioned(
-          top: 40,
-          left: 20,
-          child: GestureDetector(
-            child: Glass(
-              onPhoto: true,
-              radius: BorderRadius.circular(22),
-              child: SizedBox(height: 44, width: 44, child: const Icon(Icons.close, size: 24, color: Colors.white)),
-            ),
-            onTap: () {
-              Navigator.pop(context);
-            },
-          ),
-        )
       ],
     );
   }
 
-  // floating glass card
-  Widget panelUI(db) {
-    final radius = BorderRadius.circular(28);
-    return ClipRRect(
-      borderRadius: radius,
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-        child: GestureDetector(
-          onTap: () => setState(() => expanded = !expanded),
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(18, 8, 18, 16),
-            decoration: BoxDecoration(
-              color: Colors.black.withOpacity(0.28),
-              borderRadius: radius,
-              border: Border.all(color: Colors.white.withOpacity(0.25)),
-            ),
-            child: AnimatedSize(
-              duration: const Duration(milliseconds: 220),
-              alignment: Alignment.topCenter,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Icon(
-                      expanded
-                          ? Icons.keyboard_arrow_down
-                          : Icons.keyboard_arrow_up,
-                      color: Colors.white70),
-                  Text(widget.wallpaper!.name,
-                      style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600)),
-                  Text(widget.wallpaper!.author,
-                      style:
-                          const TextStyle(color: Colors.white70, fontSize: 13)),
-                  if (expanded) ...[
-                    const SizedBox(height: 14),
-                    Row(children: [
-                      _actionButton(Icons.format_paint, 'Set Wallpaper',
-                          () async {
-                        final ib = context.read<InternetBloc>();
-                        await ib.checkInternet();
-                        if (ib.hasInternet == false) {
-                          setState(() => altProgress =
-                              'Check your internet connection!');
-                        } else {
-                          openSetDialog();
-                        }
-                      }),
-                      const SizedBox(width: 10),
-                      _actionButton(Icons.download, 'Download', handleDownload),
-                    ]),
-                    const SizedBox(height: 14),
-                    _paletteRow(),
-                    const SizedBox(height: 10),
-                    Text(altProgress,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                            color: Colors.white70, fontSize: 12)),
-                  ],
-                ],
+  Widget _qualityPill(double? progress) {
+    return Align(
+      alignment: Alignment.topCenter,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 46),
+        child: Glass(
+          onPhoto: true,
+          radius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              SizedBox(
+                width: 12,
+                height: 12,
+                child: CircularProgressIndicator(
+                    value: progress, strokeWidth: 2, color: Colors.white),
               ),
-            ),
+              const SizedBox(width: 8),
+              const Text('Loading HD',
+                  style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600)),
+            ]),
           ),
         ),
       ),
     );
   }
 
-  Widget _actionButton(IconData icon, String label, VoidCallback onTap) {
-    return Expanded(
-      child: Material(
-        color: Colors.white.withOpacity(0.18),
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Row(
+  Widget _roundButton(String label, Widget icon, VoidCallback onTap) {
+    return Semantics(
+      button: true,
+      label: label,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Glass(
+          onPhoto: true,
+          radius: BorderRadius.circular(22),
+          child: SizedBox(height: 44, width: 44, child: icon),
+        ),
+      ),
+    );
+  }
+
+  // floating glass panel
+  Widget _panel() {
+    final radius = BorderRadius.circular(34);
+    return ClipRRect(
+      borderRadius: radius,
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(sigmaX: 26, sigmaY: 26),
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            border: Border.all(color: Colors.white.withOpacity(0.22)),
+            gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0x33101A1E), Color(0x80041015)]),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _modeSwitch(),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 10, 4, 10),
+                child: Row(children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(widget.wallpaper!.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 17,
+                                fontWeight: FontWeight.w600)),
+                        Text(widget.wallpaper!.author,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                color: Colors.white70, fontSize: 12.5)),
+                      ],
+                    ),
+                  ),
+                  for (final color in palette) _colorDot(color),
+                ]),
+              ),
+              AnimatedSize(
+                duration: const Duration(milliseconds: 200),
+                alignment: Alignment.topCenter,
+                child: altProgress.isEmpty
+                    ? const SizedBox(width: double.infinity)
+                    : Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Text(altProgress,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                                color: Colors.white, fontSize: 12.5)),
+                      ),
+              ),
+              Row(children: [
+                Expanded(
+                  child: GlassButton(
+                      label: 'Set wallpaper',
+                      icon: Icons.format_paint,
+                      onTap: _busy ? null : _setPressed),
+                ),
+                const SizedBox(width: 10),
+                GlassButton(
+                    label: 'Download',
+                    icon: Icons.download_rounded,
+                    round: true,
+                    onTap: _busy ? null : handleDownload),
+              ]),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  static const _modes = [
+    (Icons.image_outlined, 'Clean'),
+    (Icons.lock_outline, 'Lock'),
+    (Icons.home_outlined, 'Home'),
+  ];
+
+  Widget _modeSwitch() {
+    final theme = Theme.of(context);
+    return Theme(
+      // Clear glass highlight, whatever the app's accent colour is.
+      data: theme.copyWith(
+          colorScheme: const ColorScheme.dark(primary: Colors.white)),
+      child: Container(
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: Colors.black.withOpacity(0.25),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: Colors.white.withOpacity(0.16)),
+        ),
+        child: SlidingSegments(
+          height: 36,
+          count: _modes.length,
+          selected: _mode.index,
+          onSelect: (i) => setState(() => _mode = PreviewMode.values[i]),
+          labels: [for (final m in _modes) '${m.$2} preview'],
+          itemBuilder: (context, i, amount) {
+            final color = Color.lerp(Colors.white70, Colors.white, amount)!;
+            return ExcludeSemantics(
+              child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(icon, color: Colors.white, size: 20),
+                  Icon(_modes[i].$1, size: 16, color: color),
                   const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(label,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600)),
-                  ),
-                ]),
-          ),
+                  Text(_modes[i].$2,
+                      style: TextStyle(
+                          color: color,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600)),
+                ],
+              ),
+            );
+          },
         ),
       ),
     );
   }
 
   // tap a colour to copy its hex code
-  Widget _paletteRow() {
-    return SizedBox(
-      height: 30,
-      child: Row(
-        children: [
-          for (final color in palette)
-            Expanded(
-              child: GestureDetector(
-                onTap: () {
-                  final hex =
-                      '#${(color.value & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
-                  Clipboard.setData(ClipboardData(text: hex));
-                  setState(() => altProgress = 'Copied $hex');
-                },
-                child: Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 3),
-                  decoration: BoxDecoration(
-                    color: color,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Colors.white54),
-                  ),
-                ),
+  Widget _colorDot(Color color) {
+    final hex =
+        '#${(color.value & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
+    return Semantics(
+      button: true,
+      label: 'Copy colour $hex',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () async {
+          Clipboard.setData(ClipboardData(text: hex));
+          if (_busy) return; // keep the progress on screen
+          final note = 'Copied $hex';
+          setState(() => altProgress = note);
+          await Future.delayed(const Duration(seconds: 2));
+          if (altProgress == note) setState(() => altProgress = '');
+        },
+        child: SizedBox(
+          width: 28,
+          height: 40,
+          child: Center(
+            child: Container(
+              width: 20,
+              height: 20,
+              decoration: BoxDecoration(
+                color: color,
+                shape: BoxShape.circle,
+                border: Border.all(
+                    color: Colors.white.withOpacity(0.6), width: 1.5),
               ),
             ),
-        ],
+          ),
+        ),
       ),
     );
+  }
+
+  Future<void> _setPressed() async {
+    final ib = context.read<InternetBloc>();
+    await ib.checkInternet();
+    if (!mounted) return;
+    if (ib.hasInternet == false) {
+      setState(() => altProgress = 'Check your internet connection!');
+    } else {
+      openSetDialog();
+    }
   }
 
   // setting wallpaper for
@@ -323,9 +422,13 @@ class _DetailsPageState extends State<DetailsPage> {
         : home
             ? 'home screen'
             : 'lock screen';
+    setState(() {
+      _busy = true;
+      altProgress = 'Setting your $place';
+    });
     WallpaperSetter.imageDownloadProgress(widget.wallpaper!.url).listen(
         (event) => setState(
-            () => altProgress = "Setting your $place\nProgress: $event"),
+            () => altProgress = 'Setting your $place: $event'),
         // A failed download also ends here; the setter then reports it.
         onDone: () async {
       final result = await (home && lock
@@ -334,8 +437,12 @@ class _DetailsPageState extends State<DetailsPage> {
               ? WallpaperSetter.homeScreen()
               : WallpaperSetter.lockScreen());
       if (!mounted) return;
-      setState(() => altProgress = result);
-      if (result == 'Wallpaper set') {
+      final applied = result == 'Wallpaper set';
+      setState(() {
+        _busy = false;
+        altProgress = applied ? '' : result;
+      });
+      if (applied) {
         showDoneDialog(context,
             image: widget.wallpaper!.thumbnail,
             title: 'Wallpaper applied',
@@ -422,25 +529,36 @@ class _DetailsPageState extends State<DetailsPage> {
       setState(() => altProgress = "Check your Internet Connection!");
       return;
     }
+    setState(() {
+      _busy = true;
+      altProgress = "Saving to your gallery";
+    });
+    var note = "Download failed";
     try {
       // Only Android 9 and older show a permission prompt here.
       if (!await Gal.hasAccess() && !await Gal.requestAccess()) {
-        if (mounted) setState(() => altProgress = "Permission Denied");
+        note = "Permission denied";
         return;
       }
-      final response = await Dio().get<List<int>>(widget.wallpaper!.url,
-          options: Options(responseType: ResponseType.bytes));
-      await Gal.putImageBytes(Uint8List.fromList(response.data!),
+      // Reuses the full-quality file the page has already loaded.
+      final file =
+          await fullWallpapers.getSingleFile(widget.wallpaper!.url);
+      await Gal.putImageBytes(await file.readAsBytes(),
           name:
               "${Config().appName}-${widget.wallpaper!.collections}-${widget.wallpaper!.author}-${widget.wallpaper!.name}");
+      note = '';
       if (!mounted) return;
-      setState(() => altProgress = "Download Complete\nCheck Your Gallery!!");
       showDoneDialog(context,
           image: widget.wallpaper!.thumbnail,
           title: 'Saved to gallery',
           message: '${widget.wallpaper!.name} is in your photos');
     } catch (e) {
-      if (mounted) setState(() => altProgress = "Download Failed");
+      if (kDebugMode) print("Download failed: $e");
+    } finally {
+      setState(() {
+        _busy = false;
+        altProgress = note;
+      });
     }
   }
 }

@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:wallique/widgets/glass_button.dart';
 
 const _cardRadius = BorderRadius.all(Radius.circular(34));
 
@@ -48,7 +49,7 @@ Future<void> showDoneDialog(
                   style: TextStyle(
                       color: Colors.white.withOpacity(0.82), fontSize: 14)),
               const SizedBox(height: 22),
-              _GlassButton(label: 'Done', onTap: () => Navigator.pop(dialog)),
+              GlassButton(label: 'Done', onTap: () => Navigator.pop(dialog)),
             ],
           ),
         ),
@@ -144,39 +145,6 @@ class _RimPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RimPainter oldDelegate) => false;
-}
-
-class _GlassButton extends StatelessWidget {
-  final String label;
-  final VoidCallback onTap;
-  const _GlassButton({required this.label, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(26);
-    return Ink(
-      height: 52,
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        border: Border.all(color: Colors.white.withOpacity(0.35)),
-        gradient: const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0x4DFFFFFF), Color(0x24FFFFFF)]),
-      ),
-      child: InkWell(
-        borderRadius: radius,
-        onTap: onTap,
-        child: Center(
-          child: Text(label,
-              style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600)),
-        ),
-      ),
-    );
-  }
 }
 
 /// The wallpaper itself, shown on the screens it was applied to.

@@ -1,9 +1,13 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
-import 'package:path_provider/path_provider.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart'
+    show CacheManager, Config, DownloadProgress, FileInfo;
+
+/// Full-quality files are several MB each, so only a few recent ones are kept.
+final fullWallpapers = CacheManager(Config('walliqueFull',
+    stalePeriod: const Duration(days: 7), maxNrOfCacheObjects: 12));
 
 /// Downloads a wallpaper and applies it through Android's WallpaperManager.
 class WallpaperSetter {
@@ -13,14 +17,20 @@ class WallpaperSetter {
   static Stream<String> imageDownloadProgress(String url) {
     final out = StreamController<String>();
     () async {
+      _path = null;
       try {
-        final path = '${(await getTemporaryDirectory()).path}/wallpaper';
-        await Dio().download(url, path, onReceiveProgress: (got, total) {
-          if (total > 0) out.add('${got * 100 ~/ total}%');
-        });
-        _path = path;
+        // Reuses the full-quality file the page has already loaded.
+        final files = fullWallpapers.getFileStream(url, withProgress: true);
+        await for (final item in files) {
+          if (item is DownloadProgress) {
+            final done = item.progress;
+            if (done != null) out.add('${(done * 100).toInt()}%');
+          } else if (item is FileInfo) {
+            _path = item.file.path;
+            break;
+          }
+        }
       } catch (e) {
-        _path = null;
         out.addError(e);
       } finally {
         await out.close();
