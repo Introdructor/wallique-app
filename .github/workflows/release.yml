@@ -45,7 +45,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp build/app/outputs/flutter-apk/app-release.apk "wallique-$GITHUB_REF_NAME.apk"
-          gh release create "$GITHUB_REF_NAME" "wallique-$GITHUB_REF_NAME.apk" --title "Wallique $GITHUB_REF_NAME" --generate-notes
+          # a release made on the GitHub website already exists: just attach the APK
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "wallique-$GITHUB_REF_NAME.apk" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "wallique-$GITHUB_REF_NAME.apk" --title "Wallique $GITHUB_REF_NAME" --generate-notes
+          fi
       - name: Remove signing keystore
         if: always()
         run: rm -f android/app/upload-keystore.jks
