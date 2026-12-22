@@ -9,15 +9,11 @@ Widget cachedImage(imageUrl) {
     filterQuality: FilterQuality.none,
     imageBuilder: (context, imageProvider) => Container(
       decoration: BoxDecoration(
-          color: Colors.grey[300],
-          borderRadius: BorderRadius.circular(10),
-          boxShadow: <BoxShadow>[
-            BoxShadow(
-                color: Colors.black.withOpacity(0.5),
-                blurRadius: 2,
-                offset: const Offset(2, 2))
-          ],
+          borderRadius: BorderRadius.circular(22),
           image: DecorationImage(image: imageProvider, fit: BoxFit.cover)),
+      foregroundDecoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: Colors.white.withOpacity(0.14))),
     ),
     placeholder: (context, url) {
       return const LoadingWidget1();

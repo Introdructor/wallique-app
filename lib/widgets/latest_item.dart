@@ -1,13 +1,12 @@
+import 'package:wallique/widgets/wallpaper_card.dart';
 import 'package:wallique/utils/staggered.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:wallique/widgets/glass.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:provider/provider.dart';
 import 'package:wallique/models/config_file.dart';
 import 'package:wallique/pages/details_page.dart';
-import 'package:wallique/utils/cached_network_image.dart';
 
 import '../bloc/data_bloc.dart';
 import '../models/wallpaper_model.dart';
@@ -74,43 +73,11 @@ class _LatestItemsState extends State<LatestItems>
               if (index < data.length) {
                 final Wallpaper d = data[index];
                 return GestureDetector(
-                  child: Stack(
-                    children: <Widget>[
-                      Hero(
-                          tag: 'latest$index',
-                          child: cachedImage(d.thumbnail)),
-                      Positioned(
-                        bottom: 0,
-                        left: 0,
-                        right: 50,
-                        child: Glass(
-                          onPhoto: true,
-                          border: false,
-                          radius: const BorderRadius.only(
-                              bottomLeft: Radius.circular(10),
-                              topRight: Radius.circular(20)),
-                          child: Padding(
-                            padding: const EdgeInsets.all(5),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: <Widget>[
-                                Text(
-                                  d.collections,
-                                  style: const TextStyle(
-                                      color: Colors.white, fontSize: 12),
-                                ),
-                                Text(
-                                  d.name,
-                                  style: const TextStyle(
-                                      color: Colors.white, fontSize: 16),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                  child: WallpaperCard(
+                      imageUrl: d.thumbnail,
+                      heroTag: 'latest$index',
+                      title: d.name,
+                      subtitle: d.collections),
                   onTap: () {
                     Navigator.push(
                         context,

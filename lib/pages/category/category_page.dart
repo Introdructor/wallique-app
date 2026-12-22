@@ -1,6 +1,5 @@
-import 'package:cached_network_image/cached_network_image.dart';
+import 'package:wallique/utils/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:wallique/widgets/glass.dart';
 import 'package:provider/provider.dart';
 import 'package:wallique/bloc/data_bloc.dart';
 import 'package:wallique/pages/category/category_item_page.dart';
@@ -32,41 +31,27 @@ class _CategoryPageState extends State<CategoryPage> {
             crossAxisCount: 2,
             crossAxisSpacing: 14,
             mainAxisSpacing: 14,
-            childAspectRatio: 1,
+            childAspectRatio: 0.85,
           ),
           itemCount: databloc.categories.length,
           itemBuilder: (BuildContext context, int index) {
             return GestureDetector(
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
-                  color: Colors.grey[300],
-                  image: DecorationImage(
-                    fit: BoxFit.cover,
-                    image: CachedNetworkImageProvider(
-                      databloc.categories[index]['thumbnail']!,
-                    ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                      child: cachedImage(
+                          databloc.categories[index]['thumbnail']!)),
+                  const SizedBox(height: 8),
+                  Text(
+                    databloc.categories[index]['name']!,
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontSize: 15, fontWeight: FontWeight.w600),
                   ),
-                ),
-                child: Center(
-                  child: Glass(
-                    onPhoto: true,
-                    radius: BorderRadius.circular(18),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 8),
-                      child: Text(
-                        databloc.categories[index]['name']!,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+                ],
               ),
               onTap: () {
                 Navigator.push(
