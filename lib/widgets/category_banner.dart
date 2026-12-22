@@ -26,7 +26,8 @@ class CategoryBanner extends StatelessWidget {
             child: Glass(
               radius: BorderRadius.circular(16),
               onPhoto: true,
-              child: Padding(
+              child: Container(
+                color: Colors.black26, // keeps white text clear on pale pictures
                 padding:
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 child: Column(
