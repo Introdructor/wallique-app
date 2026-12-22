@@ -48,6 +48,7 @@ class _SearchPageState extends State<SearchPage> {
   Widget build(BuildContext context) {
     final db = context.watch<DataBloc>();
     return Scaffold(
+      resizeToAvoidBottomInset: false,
       body: SafeArea(
         bottom: false,
         child: SearchView(
@@ -114,11 +115,15 @@ class _SearchPageState extends State<SearchPage> {
             delegate: SliverChildBuilderDelegate((context, i) {
               final name = db.categories[i]['name']!;
               return GestureDetector(
-                onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) => CategoryItemPage(
-                            title: name, selectedCatagory: name))),
+                onTap: () {
+                  // or the keyboard would pop up again on the way back
+                  FocusScope.of(context).unfocus();
+                  Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => CategoryItemPage(
+                              title: name, selectedCatagory: name)));
+                },
                 child: CategoryBanner(
                   image: cachedImage(db.categories[i]['thumbnail']!),
                   name: name,

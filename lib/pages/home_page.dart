@@ -250,6 +250,10 @@ class _HomeScreenState extends State<HomeScreen> {
         body: Stack(children: [
           PageView(
             controller: _pages,
+            // no sliding to another tab while the keyboard is up
+            physics: MediaQuery.viewInsetsOf(context).bottom > 0
+                ? const NeverScrollableScrollPhysics()
+                : null,
             children: [
               const _KeepAlive(child: HomeTab()),
               const _KeepAlive(child: CategoryPage()),

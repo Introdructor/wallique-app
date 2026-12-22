@@ -94,6 +94,8 @@ class _SearchViewState extends State<SearchView> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final colours = context.watch<DataBloc>().colours;
+    // needs pages that do not resize for the keyboard, or this reads as 0
+    final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
     final query = _text.text.trim();
     final idle =
         widget.idle != null && query.isEmpty && _colour == null;
@@ -123,9 +125,9 @@ class _SearchViewState extends State<SearchView> {
         if (idle && colours.isNotEmpty) const SearchHeading('Colour'),
         if (colours.isNotEmpty) _dots(scheme, idle ? 0 : 12),
         if (idle)
-          Expanded(child: widget.idle!(_search))
+          Expanded(child: _guard(typing, widget.idle!(_search)))
         else if (results.isEmpty)
-          Expanded(child: widget.empty(query, _colour))
+          Expanded(child: _guard(typing, widget.empty(query, _colour)))
         else ...[
           if (categories.length > 1) _chips(scheme, categories, category),
           Padding(
@@ -135,15 +137,34 @@ class _SearchViewState extends State<SearchView> {
                     color: scheme.onSurfaceVariant, fontSize: 12.5)),
           ),
           Expanded(
-            child: WallpaperGrid(
-                walls: results,
-                tag: widget.tag,
-                bottom: widget.bottom,
-                onOpen: _used),
+            child: _guard(
+                typing,
+                WallpaperGrid(
+                    walls: results,
+                    tag: widget.tag,
+                    bottom: widget.bottom,
+                    onOpen: _used)),
           ),
         ],
       ],
     );
+  }
+
+  /// With the keyboard up, touching the results only lowers it, so nothing
+  /// opens by accident.
+  Widget _guard(bool typing, Widget child) {
+    void lower([_]) => FocusManager.instance.primaryFocus?.unfocus();
+    return Stack(fit: StackFit.expand, children: [
+      child,
+      if (typing)
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
+          onTap: lower,
+          onVerticalDragStart: lower,
+          onHorizontalDragStart: lower,
+        ),
+    ]);
   }
 
   Widget _field(ColorScheme scheme) {
@@ -250,7 +271,10 @@ class _SearchViewState extends State<SearchView> {
             return SearchChip(
                 label: name ?? 'All',
                 selected: name == selected,
-                onTap: () => setState(() => _category = name));
+                onTap: () {
+                  FocusScope.of(context).unfocus();
+                  setState(() => _category = name);
+                });
           },
         ),
       ),

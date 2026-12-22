@@ -124,6 +124,7 @@ class _FavouritePageState extends State<FavouritePage> {
 
   Widget _search(List<Wallpaper> all, List<Wallpaper> saved) {
     return Scaffold(
+      resizeToAvoidBottomInset: false,
       body: SafeArea(
         bottom: false,
         child: SearchView(
@@ -186,10 +187,14 @@ class _FavouritePageState extends State<FavouritePage> {
               foregroundColor: scheme.onSurface,
               side: BorderSide(color: scheme.onSurface.withOpacity(0.28)),
             ),
-            onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                    builder: (_) => SearchPage(query: query, colour: colour))),
+            onPressed: () {
+              FocusScope.of(context).unfocus();
+              Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) =>
+                          SearchPage(query: query, colour: colour)));
+            },
             icon: const Icon(Icons.search_rounded, size: 20),
             label: const Text('Search all wallpapers',
                 style: TextStyle(
