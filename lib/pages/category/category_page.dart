@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:walpixapp/widgets/glass.dart';
 import 'package:provider/provider.dart';
 import 'package:walpixapp/bloc/data_bloc.dart';
 import 'package:walpixapp/pages/category/category_item_page.dart';
@@ -47,18 +48,21 @@ class _CategoryPageState extends State<CategoryPage> {
                     ),
                   ),
                 ),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.15),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Center(
-                    child: Text(
-                      databloc.categories[index]['name']!,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w600,
+                child: Center(
+                  child: Glass(
+                    onPhoto: true,
+                    radius: BorderRadius.circular(18),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 8),
+                      child: Text(
+                        databloc.categories[index]['name']!,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ),

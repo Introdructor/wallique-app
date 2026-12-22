@@ -3,6 +3,7 @@ import 'package:walpixapp/utils/staggered.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:walpixapp/widgets/glass.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:provider/provider.dart';
@@ -90,12 +91,12 @@ class _FavouritePageState extends State<FavouritePage> {
                     bottom: 0,
                     left: 0,
                     right: 50,
-                    child: Container(
-                      decoration: BoxDecoration(
-                          color: Colors.black.withOpacity(0.5),
-                          borderRadius: const BorderRadius.only(
+                    child: Glass(
+                          onPhoto: true,
+                          border: false,
+                          radius: const BorderRadius.only(
                               bottomLeft: Radius.circular(10),
-                              topRight: Radius.circular(20))),
+                              topRight: Radius.circular(20)),
                       child: Padding(
                         padding: const EdgeInsets.all(5.0),
                         child: Column(
