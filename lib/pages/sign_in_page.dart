@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:walpixapp/widgets/glass.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:provider/provider.dart';
-import 'package:rounded_loading_button_plus/rounded_loading_button.dart';
 import 'package:walpixapp/bloc/internet_bloc.dart';
 import 'package:walpixapp/bloc/sign_in_bloc.dart';
 import 'package:walpixapp/models/config_file.dart';
 import 'package:walpixapp/pages/home_page.dart';
 import 'package:walpixapp/utils/next_screen.dart';
 import 'package:walpixapp/utils/snacbar_widget.dart';
+import 'package:walpixapp/widgets/sign_in_buttons.dart';
 
 class SignInPage extends StatefulWidget {
   final bool? closeDialogOption;
@@ -21,8 +19,11 @@ class SignInPage extends StatefulWidget {
 
 class _SignInPageState extends State<SignInPage> {
   // parameters
-  final RoundedLoadingButtonController _roundedLoadingButtonController =
-      RoundedLoadingButtonController();
+  SignInState _state = SignInState.idle;
+
+  void _setState(SignInState s) {
+    if (mounted) setState(() => _state = s);
+  }
 
   // functions for handling guest, google and after login
   handleGuestUser() async {
@@ -41,16 +42,17 @@ class _SignInPageState extends State<SignInPage> {
   Future handleGoogleSignIN() async {
     final signinBloc = context.read<SignInBloc>();
     final internetBloc = context.read<InternetBloc>();
+    _setState(SignInState.loading);
     await internetBloc.checkInternet();
     if (internetBloc.hasInternet == false) {
       openSnackBar(context, "Check your internet connection!", Colors.red);
-      _roundedLoadingButtonController.reset();
+      _setState(SignInState.idle);
     } else {
       await signinBloc.signInWithGoogle().then((_) {
         if (signinBloc.hasError == true) {
           openSnackBar(context, "Sign-in failed: ${signinBloc.errorCode ?? 'cancelled'}",
               Colors.red);
-          _roundedLoadingButtonController.reset();
+          _setState(SignInState.idle);
         } else {
           signinBloc.checkUserExists().then((isUserExists) async {
             if (isUserExists == true) {
@@ -60,7 +62,7 @@ class _SignInPageState extends State<SignInPage> {
                   .then((value) => signinBloc
                       .saveDataToSP()
                       .then((value) => signinBloc.setSignIn().then((value) {
-                            _roundedLoadingButtonController.success();
+                            _setState(SignInState.done);
                             handleAfterSignUpGoogle();
                           })));
             } else {
@@ -71,7 +73,7 @@ class _SignInPageState extends State<SignInPage> {
                   .then((value) => signinBloc
                       .saveDataToSP()
                       .then((value) => signinBloc.setSignIn().then((value) {
-                            _roundedLoadingButtonController.success();
+                            _setState(SignInState.done);
                             handleAfterSignUpGoogle();
                           }))));
             }
@@ -99,29 +101,7 @@ class _SignInPageState extends State<SignInPage> {
         widget.closeDialogOption == null || widget.closeDialogOption == false
             ? Padding(
                 padding: const EdgeInsets.only(right: 16),
-                child: Glass(
-                  radius: BorderRadius.circular(24),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      // soft red glow from the centre
-                      gradient: RadialGradient(radius: 1.1, colors: [
-                        Colors.red.withOpacity(0.38),
-                        Colors.red.withOpacity(0),
-                      ]),
-                    ),
-                    child: TextButton.icon(
-                    style: TextButton.styleFrom(
-                        foregroundColor:
-                            Theme.of(context).colorScheme.onSurface,
-                        padding: const EdgeInsets.symmetric(horizontal: 18)),
-                    onPressed: () {
-                      handleGuestUser();
-                    },
-                    icon: const Icon(Icons.person_outline, size: 18),
-                    label: const Text("Guest"),
-                  ),
-                  ),
-                ),
+                child: GuestButton(onPressed: () => handleGuestUser()),
               )
             : Container()
       ]),
@@ -153,34 +133,8 @@ class _SignInPageState extends State<SignInPage> {
                   ],
                 ))),
             // glass Google button, pinned near the bottom
-            Glass(
-              radius: BorderRadius.circular(28),
-              child: LayoutBuilder(
-                builder: (context, box) => RoundedLoadingButton(
-                  controller: _roundedLoadingButtonController,
-                  onPressed: () => handleGoogleSignIN(),
-                  width: box.maxWidth,
-                  height: 56,
-                  color: Colors.transparent,
-                  successColor: Colors.green,
-                  elevation: 0,
-                  borderRadius: 28,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(FontAwesomeIcons.google,
-                          size: 20, color: Theme.of(context).colorScheme.onSurface),
-                      SizedBox(width: 14),
-                      Text('Sign In with Google',
-                          style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                              color: Theme.of(context).colorScheme.onSurface)),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+            GoogleButton(
+                state: _state, onPressed: () => handleGoogleSignIN()),
           ],
         ),
       )),

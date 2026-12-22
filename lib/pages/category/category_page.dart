@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:walpixapp/bloc/data_bloc.dart';
 import 'package:walpixapp/pages/category/category_item_page.dart';
+import 'package:walpixapp/widgets/category_banner.dart';
 
 class CategoryPage extends StatefulWidget {
   const CategoryPage({Key? key}) : super(key: key);
@@ -23,51 +24,31 @@ class _CategoryPageState extends State<CategoryPage> {
       ),
       body: databloc.categories.isEmpty
           ? const Center(child: CircularProgressIndicator())
-          : Padding(
-        padding: const EdgeInsets.fromLTRB(15, 15, 15, 0),
-        child: GridView.builder(
-          padding: const EdgeInsets.only(bottom: 110),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            crossAxisSpacing: 14,
-            mainAxisSpacing: 14,
-            childAspectRatio: 0.85,
-          ),
-          itemCount: databloc.categories.length,
-          itemBuilder: (BuildContext context, int index) {
-            return GestureDetector(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                      child: cachedImage(
-                          databloc.categories[index]['thumbnail']!)),
-                  const SizedBox(height: 8),
-                  Text(
-                    databloc.categories[index]['name']!,
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontSize: 15, fontWeight: FontWeight.w600),
+          : ListView.separated(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+              itemCount: databloc.categories.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 14),
+              itemBuilder: (BuildContext context, int index) {
+                final name = databloc.categories[index]['name']!;
+                return GestureDetector(
+                  child: CategoryBanner(
+                    image: cachedImage(
+                        databloc.categories[index]['thumbnail']!),
+                    name: name,
+                    count: databloc.allWallpapers
+                        .where((w) => w.collections == name)
+                        .length,
                   ),
-                ],
-              ),
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => CategoryItemPage(
-                      title: databloc.categories[index]['name']!,
-                      selectedCatagory: databloc.categories[index]['name']!,
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => CategoryItemPage(
+                          title: name, selectedCatagory: name),
                     ),
                   ),
                 );
               },
-            );
-          },
-        ),
-      ),
+            ),
     );
   }
 }

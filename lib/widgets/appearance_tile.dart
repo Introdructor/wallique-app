@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:walpixapp/main.dart';
+import 'package:walpixapp/widgets/appearance_panel.dart';
 
 /// Theme choices that open and close inside the side menu.
 class AppearanceTile extends StatelessWidget {
@@ -17,31 +18,12 @@ class AppearanceTile extends StatelessWidget {
         children: [
           ListenableBuilder(
             listenable: themeController,
-            builder: (context, _) => Column(children: [
-              SizedBox(
-                width: double.infinity,
-                child: SegmentedButton<ThemeMode>(
-                  showSelectedIcon: false,
-                  style: const ButtonStyle(
-                      visualDensity: VisualDensity.compact),
-                  segments: const [
-                    ButtonSegment(value: ThemeMode.light, label: Text('Day')),
-                    ButtonSegment(value: ThemeMode.dark, label: Text('Night')),
-                    ButtonSegment(value: ThemeMode.system, label: Text('Auto')),
-                  ],
-                  selected: {themeController.mode},
-                  onSelectionChanged: (s) =>
-                      themeController.update(newMode: s.first),
-                ),
-              ),
-              SwitchListTile(
-                contentPadding: const EdgeInsets.only(left: 4),
-                title: const Text('Material You',
-                    style: TextStyle(fontSize: 14)),
-                value: themeController.materialYou,
-                onChanged: (v) => themeController.update(you: v),
-              ),
-            ]),
+            builder: (context, _) => AppearancePanel(
+              mode: themeController.mode,
+              materialYou: themeController.materialYou,
+              onMode: (m) => themeController.update(newMode: m),
+              onMaterialYou: (v) => themeController.update(you: v),
+            ),
           ),
         ],
       ),
