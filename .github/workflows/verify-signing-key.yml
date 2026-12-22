@@ -1,0 +1,42 @@
+name: Verify Android signing certificate
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-certificate:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Read public certificate fingerprints
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+
+          if [[ -z "$KEYSTORE_BASE64" || -z "$KEYSTORE_PASSWORD" ]]; then
+            echo "::error::Missing KEYSTORE_BASE64 or KEYSTORE_PASSWORD repository secret."
+            exit 1
+          fi
+
+          KEYSTORE_FILE="$RUNNER_TEMP/wallique-signing-keystore"
+          trap 'rm -f "$KEYSTORE_FILE"' EXIT
+
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
+          chmod 600 "$KEYSTORE_FILE"
+          test -s "$KEYSTORE_FILE"
+
+          echo "Public certificate fingerprint(s) from the configured keystore:"
+          keytool -list -v -keystore "$KEYSTORE_FILE" -storepass:env KEYSTORE_PASSWORD 2>&1 |
+            awk '/^Alias name: / || /^SHA1: / || /^SHA256: / || /^SHA-1: / || /^SHA-256: / { print }'
