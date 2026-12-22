@@ -3,7 +3,9 @@ import 'package:wallique/utils/staggered.dart';
 
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:wallique/pages/sign_in_page.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:provider/provider.dart';
@@ -54,6 +56,11 @@ class _FavouritePageState extends State<FavouritePage> {
                 builder: (BuildContext context, AsyncSnapshot snapshot) {
                   // without this an error leaves the spinner turning for ever
                   if (snapshot.hasError) {
+                    // the app can remember a user whom Firebase has signed out,
+                    // for example after a reinstall restores its settings
+                    if (FirebaseAuth.instance.currentUser?.uid != widget.uid) {
+                      return _signInAgain(context, sb);
+                    }
                     final error = snapshot.error;
                     final code = error is FirebaseException
                         ? error.code
@@ -86,6 +93,26 @@ class _FavouritePageState extends State<FavouritePage> {
                   );
                 },
               ));
+  }
+
+  Widget _signInAgain(BuildContext context, SignInBloc sb) {
+    return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+      const Text('Your sign-in has expired.', textAlign: TextAlign.center),
+      const SizedBox(height: 16),
+      Center(
+        child: FilledButton(
+          onPressed: () async {
+            final navigator = Navigator.of(context, rootNavigator: true);
+            await sb.userSignOut();
+            navigator.pushAndRemoveUntil(
+                MaterialPageRoute(builder: (_) => const SignInPage()),
+                (route) => false);
+          },
+          child: const Text('Sign in again'),
+        ),
+      ),
+      const SizedBox(height: 90),
+    ]);
   }
 
   // building the snapshot list
