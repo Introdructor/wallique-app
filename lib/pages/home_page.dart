@@ -2,12 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 // import 'package:onesignal_flutter/onesignal_flutter.dart';
 import 'package:provider/provider.dart';
 import 'package:shimmer/shimmer.dart';
-import 'package:wallique/bloc/ads_bloc.dart';
 import 'package:wallique/bloc/data_bloc.dart';
 import 'package:wallique/bloc/internet_bloc.dart';
 import 'package:wallique/bloc/sign_in_bloc.dart';
@@ -49,13 +47,6 @@ class _HomeTabState extends State<HomeTab> {
     });
   }
 
-  // one signal and admob initialization
-  Future admobADS() async {
-    await MobileAds.instance
-        .initialize()
-        .then((value) => context.read<AdsBloc>().loadAdmobInterstitialAd());
-  }
-
   // initOneSignal() {
   //   OneSignal.shared.setAppId(Config().oneSignalAppId);
   // }
@@ -64,7 +55,6 @@ class _HomeTabState extends State<HomeTab> {
   void initState() {
     super.initState();
     getData();
-    admobADS();
     // initOneSignal();
   }
 

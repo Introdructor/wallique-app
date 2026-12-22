@@ -3,8 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:wallique/theme.dart';
 import 'package:flutter/services.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
-import 'package:wallique/bloc/ads_bloc.dart';
 import 'package:wallique/bloc/data_bloc.dart';
 import 'package:wallique/bloc/internet_bloc.dart';
 import 'package:wallique/bloc/sign_in_bloc.dart';
@@ -18,7 +16,6 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
   await themeController.load();
-  await MobileAds.instance.initialize();
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp])
       .then((value) => runApp(const MyApp()));
 }
@@ -33,7 +30,6 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider<DataBloc>(create: (context) => DataBloc()),
         ChangeNotifierProvider<UserBloc>(create: (context) => UserBloc()),
         ChangeNotifierProvider<SignInBloc>(create: (context) => SignInBloc()),
-        ChangeNotifierProvider<AdsBloc>(create: (context) => AdsBloc()),
         ChangeNotifierProvider<InternetBloc>(
             create: (context) => InternetBloc()),
       ],

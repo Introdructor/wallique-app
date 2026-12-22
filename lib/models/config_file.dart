@@ -12,10 +12,6 @@ class Config {
   final String iOSAppId = '123456';
   final String packageName = 'Wallique';
 
-  // admob app id and ads id
-  final String admobAdID = 'ca-app-pub-5923224042513822~1466296114';
-  final String admobInterstitialADID = 'ca-app-pub-5923224042513822/1039754855';
-
   // one signal app id
   final String oneSignalAppId = "687754c7-e103-4249-93fc-4a61799ff776";
 }

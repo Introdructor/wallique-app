@@ -1,3 +1,4 @@
+import 'package:wallique/widgets/done_dialog.dart';
 import 'package:wallique/widgets/glass_dialog.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -14,7 +15,6 @@ import 'package:flutter/services.dart';
 
 import 'package:provider/provider.dart';
 
-import 'package:wallique/bloc/ads_bloc.dart';
 import 'package:wallique/bloc/data_bloc.dart';
 import 'package:wallique/bloc/internet_bloc.dart';
 import 'package:wallique/bloc/sign_in_bloc.dart';
@@ -38,8 +38,6 @@ class _DetailsPageState extends State<DetailsPage> {
   final FirebaseFirestore firebaseFirestore = FirebaseFirestore.instance;
   final scaffoldKey = GlobalKey<ScaffoldState>();
   String altProgress = "Set as Wallpaper or Download";
-  bool downloading = false;
-  late Stream<String> progressString;
 
   bool expanded = true;
   List<Color> palette = [];
@@ -315,123 +313,49 @@ class _DetailsPageState extends State<DetailsPage> {
     if (mounted) super.setState(fn);
   }
 
-  _setAsLockScreenWallpaper() {
-    Platform.isIOS
-        ? setState(() {
-            altProgress = "iOS is not supported";
-          })
-        : progressString =
-            WallpaperSetter.imageDownloadProgress(widget.wallpaper!.url);
-    // progress string
-    progressString.listen((event) {
-      setState(() {
-        downloading = true;
-        altProgress = "Setting Your Lock Screen\nProgress: $event";
-      });
-    }, onDone: () async {
-      altProgress = await WallpaperSetter.lockScreen();
-      if (altProgress == 'Wallpaper set' && mounted) openCompleteDialog(altProgress);
-      setState(() {
-        downloading = false;
-        altProgress = altProgress;
-      });
-    }, onError: (error) {
-      setState(() {
-        downloading = false;
-      });
-      if (kDebugMode) {
-        print("ERROR OCCURED");
+  void _applyWallpaper({bool home = false, bool lock = false}) {
+    if (Platform.isIOS) {
+      setState(() => altProgress = "iOS is not supported");
+      return;
+    }
+    final place = home && lock
+        ? 'home and lock screen'
+        : home
+            ? 'home screen'
+            : 'lock screen';
+    WallpaperSetter.imageDownloadProgress(widget.wallpaper!.url).listen(
+        (event) => setState(
+            () => altProgress = "Setting your $place\nProgress: $event"),
+        // A failed download also ends here; the setter then reports it.
+        onDone: () async {
+      final result = await (home && lock
+          ? WallpaperSetter.bothScreen()
+          : home
+              ? WallpaperSetter.homeScreen()
+              : WallpaperSetter.lockScreen());
+      if (!mounted) return;
+      setState(() => altProgress = result);
+      if (result == 'Wallpaper set') {
+        showDoneDialog(context,
+            image: widget.wallpaper!.thumbnail,
+            title: 'Wallpaper applied',
+            message: 'On your $place',
+            home: home,
+            lock: lock);
       }
-    });
-  }
-
-  _setAsHomeScreenWallpaper() {
-    Platform.isIOS
-        ? setState(() {
-            altProgress = "iOS is not supported";
-          })
-        : progressString =
-            WallpaperSetter.imageDownloadProgress(widget.wallpaper!.url);
-    // progress string
-    progressString.listen((event) {
-      setState(() {
-        downloading = true;
-        altProgress = "Setting Your Home Screen\nProgress: $event";
-      });
-    }, onDone: () async {
-      altProgress = await WallpaperSetter.homeScreen();
-      if (altProgress == 'Wallpaper set' && mounted) openCompleteDialog(altProgress);
-      setState(() {
-        downloading = false;
-        altProgress = altProgress;
-      });
     }, onError: (error) {
-      setState(() {
-        downloading = false;
-      });
-      if (kDebugMode) {
-        print("ERROR OCCURED");
-      }
+      if (kDebugMode) print("Wallpaper download failed: $error");
     });
-  }
-
-  _setAsBothWallpaper() {
-    Platform.isIOS
-        ? setState(() {
-            altProgress = "iOS is not supported";
-          })
-        : progressString =
-            WallpaperSetter.imageDownloadProgress(widget.wallpaper!.url);
-    // progress string
-    progressString.listen((event) {
-      setState(() {
-        downloading = true;
-        altProgress = "Setting Your Both Home & Lock Screen\nProgress: $event";
-      });
-    }, onDone: () async {
-      altProgress = await WallpaperSetter.bothScreen();
-      if (altProgress == 'Wallpaper set' && mounted) openCompleteDialog(altProgress);
-
-      setState(() {
-        downloading = false;
-        altProgress = altProgress;
-      });
-    }, onError: (error) {
-      setState(() {
-        downloading = false;
-      });
-      if (kDebugMode) {
-        print("ERROR OCCURED");
-      }
-    });
-  }
-
-  // open the dialog when task is completed
-  openCompleteDialog(altProgre) async {
-    final ads = context.read<AdsBloc>();
-    return showGlassDialog(context,
-        dismissible: false,
-        header: CircleAvatar(
-            radius: 34,
-            backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-            child: Icon(Icons.check_rounded,
-                size: 38,
-                color: Theme.of(context).colorScheme.onPrimaryContainer)),
-        title: 'All done!',
-        message: '$altProgre',
-        actions: [
-          GlassAction('OK', () => ads.showInterstitialAdAdmob(), primary: true)
-        ]);
   }
 
   // the dialog for setting the wallpaper
   void openSetDialog() {
     showGlassDialog(context, title: 'Set wallpaper', actions: [
-      GlassAction('Lock screen', () => _setAsLockScreenWallpaper(),
+      GlassAction('Lock screen', () => _applyWallpaper(lock: true),
           icon: Icons.lock_outline),
-      GlassAction('Home screen', () => _setAsHomeScreenWallpaper(),
+      GlassAction('Home screen', () => _applyWallpaper(home: true),
           icon: Icons.home_outlined),
-      GlassAction('Both screens', () => _setAsBothWallpaper(),
+      GlassAction('Both screens', () => _applyWallpaper(home: true, lock: true),
           icon: Icons.smartphone, primary: true),
       GlassAction('Cancel', () {}),
     ]);
@@ -511,7 +435,10 @@ class _DetailsPageState extends State<DetailsPage> {
               "${Config().appName}-${widget.wallpaper!.collections}-${widget.wallpaper!.author}-${widget.wallpaper!.name}");
       if (!mounted) return;
       setState(() => altProgress = "Download Complete\nCheck Your Gallery!!");
-      openCompleteDialog("Wallpaper Saved To Gallery");
+      showDoneDialog(context,
+          image: widget.wallpaper!.thumbnail,
+          title: 'Saved to gallery',
+          message: '${widget.wallpaper!.name} is in your photos');
     } catch (e) {
       if (mounted) setState(() => altProgress = "Download Failed");
     }

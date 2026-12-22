@@ -28,6 +28,8 @@ Future<void> showGlassDialog(
       return Dialog(
         backgroundColor: Colors.transparent,
         elevation: 0,
+        // The theme's own outline would show behind the glass one.
+        shape: const RoundedRectangleBorder(),
         insetPadding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
         child: Glass(
           radius: BorderRadius.circular(32),
