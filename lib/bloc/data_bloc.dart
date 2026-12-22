@@ -7,6 +7,26 @@ import '../models/wallpaper_model.dart';
 class DataBloc extends ChangeNotifier {
   DataBloc() {
     getWallpapers();
+    _getColours();
+  }
+
+  /// How much of each wallpaper every main colour fills, by url. In percent.
+  Map<String, Map<String, int>> _colours = {};
+  Map<String, Map<String, int>> get colours => _colours;
+
+  // Search simply hides its colours if this list cannot be read.
+  Future<void> _getColours() async {
+    try {
+      final response = await http.get(Uri.parse(
+          'https://raw.githubusercontent.com/Introdructor/wallique_json/wallique/colors.json'));
+      if (response.statusCode != 200) return;
+      final data = json.decode(response.body) as Map<String, dynamic>;
+      _colours = data.map(
+          (url, shares) => MapEntry(url, Map<String, int>.from(shares as Map)));
+      notifyListeners();
+    } catch (e) {
+      if (kDebugMode) print('Could not load colours: $e');
+    }
   }
 
   final List<Wallpaper> _allWallpapers = [];

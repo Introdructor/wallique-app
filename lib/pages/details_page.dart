@@ -16,14 +16,12 @@ import 'package:flutter/services.dart';
 
 import 'package:provider/provider.dart';
 
-import 'package:wallique/bloc/data_bloc.dart';
 import 'package:wallique/bloc/internet_bloc.dart';
 import 'package:wallique/bloc/sign_in_bloc.dart';
 import 'package:wallique/bloc/user_bloc.dart';
 import 'package:wallique/models/config_file.dart';
 import 'package:wallique/models/wallpaper_model.dart' as WALL;
 import 'package:wallique/pages/no_internet_page.dart';
-import 'package:wallique/utils/dialog.dart';
 
 class DetailsPage extends StatefulWidget {
   final WALL.Wallpaper? wallpaper;
@@ -468,18 +466,10 @@ class _DetailsPageState extends State<DetailsPage> {
     ]);
   }
 
-  // building the love logic
-  Widget _buildLoveLogic(loves) {
-    return Text(
-      loves.toString(),
-      style: const TextStyle(color: Colors.black54, fontSize: 16),
-    );
-  }
-
   // building the love icons
   Widget _buildLoveIcons(userId) {
     final sb = context.watch<SignInBloc>();
-    if (sb.guestUser == false) {
+    if (!sb.guestUser && userId != null) {
       return StreamBuilder(
           stream: FirebaseFirestore.instance
               .collection('users')
@@ -494,8 +484,8 @@ class _DetailsPageState extends State<DetailsPage> {
               return Icon(Icons.favorite, color: Colors.white70);
             }
 
-            List<dynamic> lovedItems = snap.data!['loved_items'];
-            // if (lovedItems.contains(widget.wallpaper!.url)) {
+            final data = snap.data!.data() as Map<String, dynamic>?;
+            final lovedItems = data?['loved_items'] as List? ?? [];
             if (lovedItems
                 .any((item) => item['url'] == widget.wallpaper!.url)) {
               return const Icon(Icons.favorite, color: Colors.redAccent);
@@ -503,21 +493,25 @@ class _DetailsPageState extends State<DetailsPage> {
               return Icon(Icons.favorite, color: Colors.white70);
             }
           });
-    } else {
-      return Icon(Icons.favorite, color: Colors.white70);
     }
+    final loved =
+        context.watch<UserBloc>().localUrls.contains(widget.wallpaper!.url);
+    return Icon(Icons.favorite,
+        color: loved ? Colors.redAccent : Colors.white70);
   }
 
   // pressing the loved icon
-  _loveIconPressed() async {
+  Future<void> _loveIconPressed() async {
     final sb = context.read<SignInBloc>();
-    if (sb.guestUser == false) {
-      final db = context.read<DataBloc>();
-      context
-          .read<UserBloc>()
-          .handleLoveIconBeingClicked(context, widget.wallpaper!, sb.uid!, db);
-    } else {
-      await showGuestUserInfo(context);
+    final favourites = context.read<UserBloc>();
+    if (sb.guestUser || sb.uid == null) {
+      await favourites.toggleLocal(widget.wallpaper!);
+      return;
+    }
+    try {
+      await favourites.toggleAccount(widget.wallpaper!, sb.uid!);
+    } catch (e) {
+      setState(() => altProgress = 'Could not update your saved items');
     }
   }
 

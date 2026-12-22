@@ -30,7 +30,7 @@ showGuestUserInfo(context) {
       header: _avatar(AssetImage(Config().guestAvatar)),
       title: 'Hi there',
       message:
-          'Sign in to ${Config().appName} to unlock likes and saved wallpapers.',
+          'Your saved wallpapers are on this phone only. Sign in to keep them in your ${Config().appName} account.',
       actions: [
         GlassAction(
             'Sign in now',

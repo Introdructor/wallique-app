@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:wallique/bloc/internet_bloc.dart';
 import 'package:wallique/bloc/sign_in_bloc.dart';
+import 'package:wallique/bloc/user_bloc.dart';
 import 'package:wallique/models/config_file.dart';
 import 'package:wallique/pages/home_page.dart';
 import 'package:wallique/utils/next_screen.dart';
@@ -84,6 +85,8 @@ class _SignInPageState extends State<SignInPage> {
   }
 
   handleAfterSignUpGoogle() {
+    final uid = mounted ? context.read<SignInBloc>().uid : null;
+    if (uid != null) context.read<UserBloc>().mergeLocal(uid);
     Future.delayed(const Duration(milliseconds: 1000)).then((value) {
       if (widget.closeDialogOption == null ||
           widget.closeDialogOption == false) {

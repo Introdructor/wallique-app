@@ -18,8 +18,10 @@ import 'package:wallique/models/wallpaper_model.dart';
 import 'package:wallique/widgets/card_pager.dart';
 import 'package:wallique/pages/favourite_page.dart';
 import 'package:wallique/pages/no_internet_page.dart';
+import 'package:wallique/pages/search_page.dart';
 import 'package:wallique/utils/dialog.dart';
 import 'package:wallique/widgets/drawer_widget.dart';
+import 'package:wallique/widgets/search_view.dart';
 import 'package:wallique/widgets/tab_bar.dart';
 import 'dart:core';
 
@@ -128,6 +130,12 @@ class _HomeTabState extends State<HomeTab> {
                           baseColor: const Color(0xffbc4e9c),
                           highlightColor: const Color(0xfff80759)),
                       const Spacer(),
+                      SearchIconButton(
+                          onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (_) => const SearchPage()))),
+                      const SizedBox(width: 12),
                       GestureDetector(
                         child: Container(
                           height: 40,
@@ -224,6 +232,10 @@ class _HomeScreenState extends State<HomeScreen> {
           homeScaffoldKey.currentState!.closeDrawer();
           return;
         }
+        if ((_pages.page ?? 0) > 2.5 && savedSearchOpen.value) {
+          savedSearchOpen.value = false;
+          return;
+        }
         if ((_pages.page ?? 0) > 0.5) {
           _goTo(0);
         } else {
@@ -232,6 +244,7 @@ class _HomeScreenState extends State<HomeScreen> {
       },
       child: Scaffold(
         key: homeScaffoldKey,
+        resizeToAvoidBottomInset: false, // the tab bar stays under the keyboard
         drawer: DrawerWidget(ctx: context),
         drawerScrimColor: Colors.black54,
         body: Stack(children: [
