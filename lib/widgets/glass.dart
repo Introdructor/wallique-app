@@ -6,7 +6,10 @@ class Glass extends StatelessWidget {
   final Widget child;
   final BorderRadius radius;
 
-  const Glass({Key? key, required this.child, required this.radius})
+  final bool border;
+
+  const Glass(
+      {Key? key, required this.child, required this.radius, this.border = true})
       : super(key: key);
 
   @override
@@ -17,9 +20,11 @@ class Glass extends StatelessWidget {
         filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.10),
+            color: Colors.white.withOpacity(border ? 0.10 : 0.06),
             borderRadius: radius,
-            border: Border.all(color: Colors.white.withOpacity(0.22)),
+            border: border
+                ? Border.all(color: Colors.white.withOpacity(0.22))
+                : null,
           ),
           child: child,
         ),

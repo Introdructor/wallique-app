@@ -71,7 +71,9 @@ class _DrawerWidgetState extends State<DrawerWidget> {
     return Drawer(
       backgroundColor: Colors.transparent,
       elevation: 0,
+      shape: const RoundedRectangleBorder(),
       child: Glass(
+        border: false,
         radius: const BorderRadius.horizontal(right: Radius.circular(28)),
         child: SafeArea(
           child: Padding(

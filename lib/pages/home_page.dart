@@ -1,6 +1,6 @@
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:flutter/material.dart';
-import 'package:wallique/widgets/glass.dart';
+import 'package:flutter/services.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
@@ -21,18 +21,19 @@ import 'package:wallique/pages/favourite_page.dart';
 import 'package:wallique/pages/no_internet_page.dart';
 import 'package:wallique/utils/dialog.dart';
 import 'package:wallique/widgets/drawer_widget.dart';
+import 'package:wallique/widgets/tab_bar.dart';
 import 'dart:core';
 
 import 'package:wallique/widgets/shimmer_loading_widget.dart';
 
-class HomeScreen extends StatefulWidget {
-  const HomeScreen({Key? key}) : super(key: key);
+class HomeTab extends StatefulWidget {
+  const HomeTab({Key? key}) : super(key: key);
 
   @override
-  _HomeScreenState createState() => _HomeScreenState();
+  _HomeTabState createState() => _HomeTabState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeTabState extends State<HomeTab> {
   int listIndex = 0;
   int currentPage = 0;
   final _scaffoldKey = GlobalKey<ScaffoldState>();
@@ -141,7 +142,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         viewportFraction: 0.90,
                         enlargeCenterPage: true,
                         enableInfiniteScroll: false,
-                        height: h * 0.70,
+                        height: h * 0.68,
                         onPageChanged: (int index, r) {
                           setState(() {
                             listIndex = index;
@@ -271,59 +272,90 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ),
                 const Spacer(),
-                Glass(
-                  radius: BorderRadius.circular(30),
-                  child: SizedBox(
-                  height: MediaQuery.of(context).size.height * 0.06,
-                  width: w * 0.80,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: <Widget>[
-                      // home
-                      IconButton(
-                          icon: Icon(FontAwesomeIcons.home,
-                              color: Colors.white, size: 20),
-                          onPressed: () {}),
-                      // categories
-                      IconButton(
-                        icon: Icon(FontAwesomeIcons.thLarge,
-                            color: Colors.white54, size: 20),
-                        onPressed: () {
-                          Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                  builder: (context) => const CategoryPage()));
-                        },
-                      ),
-                      //
-                      IconButton(
-                        icon: Icon(FontAwesomeIcons.solidCompass,
-                            color: Colors.white54, size: 20),
-                        onPressed: () {
-                          Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                  builder: (context) => const ExplorePage()));
-                        },
-                      ),
-                      IconButton(
-                        icon: Icon(FontAwesomeIcons.solidHeart,
-                            color: Colors.white54, size: 20),
-                        onPressed: () {
-                          Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                  builder: (context) => FavouritePage(
-                                      uid: context.read<SignInBloc>().uid)));
-                        },
-                      )
-                    ],
-                  ),
-                  ),
-                ),
-                const SizedBox(height: 30),
+                const SizedBox(height: 96), // room for the floating tab bar
                 // bottom navigation bar
               ]),
             ));
+  }
+}
+
+/// Keeps the four main pages side by side under one floating tab bar.
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({Key? key}) : super(key: key);
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final PageController _pages = PageController();
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final uid = context.watch<SignInBloc>().uid;
+    return PopScope(
+      canPop: false,
+      // Back goes to the Home tab first, then leaves the app.
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if ((_pages.page ?? 0) > 0.5) {
+          _goTo(0);
+        } else {
+          SystemNavigator.pop();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        body: Stack(children: [
+          PageView(
+            controller: _pages,
+            children: [
+              const _KeepAlive(child: HomeTab()),
+              const _KeepAlive(child: CategoryPage()),
+              const _KeepAlive(
+                  child: Padding(
+                      padding: EdgeInsets.only(bottom: 90),
+                      child: ExplorePage())),
+              _KeepAlive(child: FavouritePage(key: ValueKey(uid), uid: uid)),
+            ],
+          ),
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: MediaQuery.of(context).padding.bottom + 14,
+            child: FloatingTabBar(controller: _pages, onTap: _goTo),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  void _goTo(int index) => _pages.animateToPage(index,
+      duration: const Duration(milliseconds: 320), curve: Curves.easeOutCubic);
+}
+
+class _KeepAlive extends StatefulWidget {
+  final Widget child;
+  const _KeepAlive({required this.child});
+
+  @override
+  State<_KeepAlive> createState() => _KeepAliveState();
+}
+
+class _KeepAliveState extends State<_KeepAlive>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
   }
 }
