@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:walpixapp/widgets/sliding_segments.dart';
 
 /// Day, night and system as icons, plus the Material You switch, on glass.
 class AppearancePanel extends StatelessWidget {
@@ -47,48 +48,14 @@ class AppearancePanel extends StatelessWidget {
     return Column(children: [
       frosted(Padding(
         padding: const EdgeInsets.all(5),
-        child: SizedBox(
-          height: 46,
-          child: Stack(children: [
-            AnimatedAlign(
-              duration: const Duration(milliseconds: 240),
-              curve: Curves.easeOutCubic,
-              alignment: Alignment(index - 1.0, 0),
-              child: FractionallySizedBox(
-                widthFactor: 1 / 3,
-                heightFactor: 1,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                      color: scheme.primary,
-                      borderRadius: BorderRadius.circular(23)),
-                ),
-              ),
-            ),
-            Positioned.fill(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final (value, icon, label) in _choices)
-                    Expanded(
-                      child: Semantics(
-                        button: true,
-                        selected: value == mode,
-                        label: label,
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () => onMode(value),
-                          child: Icon(icon,
-                              size: 22,
-                              color: value == mode
-                                  ? scheme.onPrimary
-                                  : scheme.onSurface),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ]),
+        child: SlidingSegments(
+          count: _choices.length,
+          selected: index,
+          labels: [for (final c in _choices) c.$3],
+          onSelect: (i) => onMode(_choices[i].$1),
+          itemBuilder: (context, i, amount) => Icon(_choices[i].$2,
+              size: 22,
+              color: Color.lerp(scheme.onSurface, scheme.primary, amount)),
         ),
       )),
       const SizedBox(height: 10),
