@@ -1,0 +1,106 @@
+import 'package:flutter/material.dart';
+import 'package:walpixapp/widgets/glass.dart';
+
+class GlassAction {
+  final String label;
+  final VoidCallback onTap;
+  final IconData? icon;
+  final bool primary;
+  const GlassAction(this.label, this.onTap, {this.icon, this.primary = false});
+}
+
+/// The one pop-up style used across the app.
+/// Each action closes the pop-up first, then runs.
+Future<void> showGlassDialog(
+  BuildContext context, {
+  required String title,
+  String? message,
+  Widget? header,
+  required List<GlassAction> actions,
+  bool dismissible = true,
+}) {
+  return showDialog(
+    context: context,
+    barrierDismissible: dismissible,
+    barrierColor: Colors.black45,
+    builder: (dialog) {
+      final scheme = Theme.of(dialog).colorScheme;
+      return Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+        child: Glass(
+          radius: BorderRadius.circular(32),
+          child: Material(
+            type: MaterialType.transparency,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(22, 28, 22, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (header != null) ...[
+                    Center(child: header),
+                    const SizedBox(height: 18),
+                  ],
+                  Text(title,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                          color: scheme.onSurface,
+                          fontSize: 19,
+                          fontWeight: FontWeight.w600)),
+                  if (message != null) ...[
+                    const SizedBox(height: 8),
+                    Text(message,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                            color: scheme.onSurfaceVariant,
+                            fontSize: 14,
+                            height: 1.5)),
+                  ],
+                  const SizedBox(height: 22),
+                  for (final a in actions)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size.fromHeight(52),
+                          shape: const StadiumBorder(),
+                          elevation: 0,
+                          backgroundColor: a.primary
+                              ? scheme.primary.withOpacity(0.9)
+                              : scheme.onSurface.withOpacity(0.08),
+                          foregroundColor:
+                              a.primary ? scheme.onPrimary : scheme.onSurface,
+                          side: BorderSide(
+                              color: scheme.onSurface.withOpacity(0.14)),
+                        ),
+                        onPressed: () {
+                          Navigator.pop(dialog);
+                          a.onTap();
+                        },
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            if (a.icon != null) ...[
+                              Icon(a.icon, size: 20),
+                              const SizedBox(width: 10),
+                            ],
+                            Text(a.label,
+                                style: const TextStyle(
+                                    fontFamily: 'Poppins',
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600)),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}

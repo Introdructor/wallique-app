@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:walpixapp/widgets/glass.dart';
 
 /// Saved appearance choices.
 class ThemeController extends ChangeNotifier {
@@ -101,47 +100,4 @@ class _BackdropTransitions extends PageTransitionsBuilder {
           Widget child) =>
       const FadeForwardsPageTransitionsBuilder().buildTransitions(route, context,
           animation, secondary, AppBackground(child: child));
-}
-
-void showAppearanceSheet(BuildContext context, ThemeController theme) {
-  showModalBottomSheet(
-    context: context,
-    backgroundColor: Colors.transparent,
-    builder: (context) => Glass(
-      radius: const BorderRadius.vertical(top: Radius.circular(28)),
-      child: Material(
-        color: Theme.of(context).colorScheme.surface.withOpacity(0.65),
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: ListenableBuilder(
-              listenable: theme,
-              builder: (context, _) => Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SegmentedButton<ThemeMode>(
-                    showSelectedIcon: false,
-                    segments: const [
-                      ButtonSegment(value: ThemeMode.light, label: Text('Day')),
-                      ButtonSegment(value: ThemeMode.dark, label: Text('Night')),
-                      ButtonSegment(value: ThemeMode.system, label: Text('System')),
-                    ],
-                    selected: {theme.mode},
-                    onSelectionChanged: (s) => theme.update(newMode: s.first),
-                  ),
-                  const SizedBox(height: 12),
-                  SwitchListTile(
-                    title: const Text('Material You colours'),
-                    subtitle: const Text('Match your device palette (Android 12+)'),
-                    value: theme.materialYou,
-                    onChanged: (v) => theme.update(you: v),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
 }

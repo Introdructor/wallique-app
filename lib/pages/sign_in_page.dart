@@ -97,11 +97,23 @@ class _SignInPageState extends State<SignInPage> {
     return Scaffold(
       appBar: AppBar(automaticallyImplyLeading: true, actions: [
         widget.closeDialogOption == null || widget.closeDialogOption == false
-            ? TextButton(
-                onPressed: () {
-                  handleGuestUser();
-                },
-                child: const Text("Guest", style: TextStyle(color: Colors.red)))
+            ? Padding(
+                padding: const EdgeInsets.only(right: 16),
+                child: Glass(
+                  radius: BorderRadius.circular(24),
+                  child: TextButton.icon(
+                    style: TextButton.styleFrom(
+                        foregroundColor:
+                            Theme.of(context).colorScheme.onSurface,
+                        padding: const EdgeInsets.symmetric(horizontal: 18)),
+                    onPressed: () {
+                      handleGuestUser();
+                    },
+                    icon: const Icon(Icons.person_outline, size: 18),
+                    label: const Text("Guest"),
+                  ),
+                ),
+              )
             : Container()
       ]),
       body: SafeArea(

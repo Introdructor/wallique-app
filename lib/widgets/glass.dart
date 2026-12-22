@@ -31,10 +31,13 @@ class Glass extends StatelessWidget {
           decoration: BoxDecoration(
             color: onPhoto
                 ? Colors.black.withOpacity(0.28)
-                : tint.withOpacity(border ? 0.10 : 0.06),
+                : Theme.of(context)
+                    .colorScheme
+                    .surface
+                    .withOpacity(border ? 0.66 : 0.80),
             borderRadius: radius,
             border: border
-                ? Border.all(color: tint.withOpacity(0.18))
+                ? Border.all(color: tint.withOpacity(0.14))
                 : null,
           ),
           child: child,

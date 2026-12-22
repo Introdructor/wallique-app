@@ -1,13 +1,12 @@
+import 'package:walpixapp/widgets/wallpaper_card.dart';
 import 'package:walpixapp/utils/staggered.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:walpixapp/widgets/glass.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:provider/provider.dart';
 import 'package:walpixapp/models/config_file.dart';
 import 'package:walpixapp/pages/details_page.dart';
-import 'package:walpixapp/utils/cached_network_image.dart';
 import 'package:walpixapp/utils/snacbar_widget.dart';
 
 import '../../bloc/data_bloc.dart';
@@ -93,42 +92,12 @@ class _CategoryItemPageState extends State<CategoryItemPage> {
                 if (index < data.length) {
                   final Wallpaper d = data[index];
                   return GestureDetector(
-                    child: Stack(
-                      children: <Widget>[
-                        Hero(tag: 'category$index', child: cachedImage(d.thumbnail)),
-                        Positioned(
-                          bottom: 0,
-                          left: 0,
-                          right: 50,
-                          child: Glass(
-                          onPhoto: true,
-                          border: false,
-                          radius: const BorderRadius.only(
-                              bottomLeft: Radius.circular(10),
-                              topRight: Radius.circular(20)),
-                            child: Padding(
-                              padding: const EdgeInsets.all(4.0),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: <Widget>[
-                                  Text(
-                                    d.author,
-                                    style: const TextStyle(
-                                        color: Colors.white, fontSize: 12),
-                                  ),
-                                  Text(
-                                    d.name,
-                                    style: const TextStyle(
-                                        color: Colors.white, fontSize: 16),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    onTap: () {
+                    child: WallpaperCard(
+                      imageUrl: d.thumbnail,
+                      heroTag: 'category$index',
+                      title: d.name,
+                      subtitle: d.author),
+                  onTap: () {
                       Navigator.push(
                           context,
                           MaterialPageRoute(

@@ -1,8 +1,7 @@
 
+import 'package:walpixapp/widgets/appearance_tile.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:walpixapp/main.dart';
-import 'package:walpixapp/theme.dart';
 import 'package:walpixapp/widgets/glass.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -85,7 +84,7 @@ class _DrawerWidgetState extends State<DrawerWidget> {
               Container(
                 padding: const EdgeInsets.only(top: 50, left: 15),
                 alignment: Alignment.centerLeft,
-                height: 150,
+                height: 120,
                 child: Shimmer.fromColors(
                     child: Text(
                       Config().hashTag.toUpperCase(),
@@ -96,7 +95,12 @@ class _DrawerWidgetState extends State<DrawerWidget> {
                     highlightColor: const Color(0xfff80759)),
               ),
               Expanded(
-                  child: ListView.separated(
+                  child: SingleChildScrollView(
+                      child: Column(children: [
+              ListView.separated(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                padding: EdgeInsets.zero,
                 itemCount: title.length,
                 itemBuilder: (BuildContext context, int index) {
                   return GestureDetector(
@@ -136,17 +140,10 @@ class _DrawerWidgetState extends State<DrawerWidget> {
                 separatorBuilder: (BuildContext context, int index) {
                   return const Divider();
                 },
-              )),
-
-              ListTile(
-                leading: const Icon(Icons.palette_outlined, color: Colors.grey),
-                title: const Text('Appearance'),
-                onTap: () {
-                  final root = Navigator.of(context).context;
-                  Navigator.pop(context);
-                  showAppearanceSheet(root, themeController);
-                },
               ),
+              const Divider(),
+              const AppearanceTile(),
+                      ]))),
 
               // the logout button
               Column(children: [

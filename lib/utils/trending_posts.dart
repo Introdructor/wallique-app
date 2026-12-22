@@ -1,10 +1,10 @@
+import 'package:walpixapp/widgets/wallpaper_card.dart';
 import 'package:walpixapp/utils/staggered.dart';
 import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:walpixapp/widgets/glass.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:provider/provider.dart';
 import 'package:walpixapp/pages/details_page.dart';
@@ -90,43 +90,11 @@ class _TrendingPostsTabState extends State<TrendingPostsTab>
               if (index < data.length) {
                 final Wallpaper d = data[index];
                 return GestureDetector(
-                  child: Stack(
-                    children: <Widget>[
-                      Hero(
-                          tag: 'trending$index',
-                          child: cachedImage(d.thumbnail)),
-                      Positioned(
-                        bottom: 0,
-                        left: 0,
-                        right: 50,
-                        child: Glass(
-                          onPhoto: true,
-                          border: false,
-                          radius: const BorderRadius.only(
-                              bottomLeft: Radius.circular(10),
-                              topRight: Radius.circular(20)),
-                          child: Padding(
-                            padding: const EdgeInsets.all(5.0),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: <Widget>[
-                                Text(
-                                  d.collections,
-                                  style: const TextStyle(
-                                      color: Colors.white, fontSize: 12),
-                                ),
-                                Text(
-                                  d.name,
-                                  style: const TextStyle(
-                                      color: Colors.white, fontSize: 16),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                  child: WallpaperCard(
+                      imageUrl: d.thumbnail,
+                      heroTag: 'trending$index',
+                      title: d.name,
+                      subtitle: d.collections),
                   onTap: () {
                     Navigator.push(
                         context,

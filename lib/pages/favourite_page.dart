@@ -1,9 +1,9 @@
+import 'package:walpixapp/widgets/wallpaper_card.dart';
 import 'package:walpixapp/utils/staggered.dart';
 
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import 'package:walpixapp/widgets/glass.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:provider/provider.dart';
@@ -11,7 +11,6 @@ import 'package:walpixapp/bloc/sign_in_bloc.dart';
 import 'package:walpixapp/models/config_file.dart';
 import 'package:walpixapp/pages/details_page.dart';
 import 'package:walpixapp/pages/no_data_page.dart';
-import 'package:walpixapp/utils/cached_network_image.dart';
 
 import '../bloc/data_bloc.dart';
 import '../models/wallpaper_model.dart';
@@ -84,40 +83,12 @@ class _FavouritePageState extends State<FavouritePage> {
         itemBuilder: staggered((BuildContext context, int index) {
           Wallpaper wallpaper = wallpapers[index];
           return GestureDetector(
-              child: Stack(children: <Widget>[
-                Hero(tag: wallpaper.name, child: cachedImage(wallpaper.thumbnail)),
-                // category name
-                Positioned(
-                    bottom: 0,
-                    left: 0,
-                    right: 50,
-                    child: Glass(
-                          onPhoto: true,
-                          border: false,
-                          radius: const BorderRadius.only(
-                              bottomLeft: Radius.circular(10),
-                              topRight: Radius.circular(20)),
-                      child: Padding(
-                        padding: const EdgeInsets.all(5.0),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Text(
-                              Config().hashTag,
-                              style: const TextStyle(
-                                  color: Colors.white, fontSize: 12),
-                            ),
-                            Text(
-                              wallpaper.collections,
-                              style: const TextStyle(
-                                  color: Colors.white, fontSize: 16),
-                            ),
-                          ],
-                        ),
-                      ),
-                    )),
-              ]),
-              onTap: () {
+              child: WallpaperCard(
+                      imageUrl: wallpaper.thumbnail,
+                      heroTag: wallpaper.name,
+                      title: wallpaper.collections,
+                      subtitle: Config().hashTag),
+                  onTap: () {
                 Navigator.push(
                     context,
                     MaterialPageRoute(

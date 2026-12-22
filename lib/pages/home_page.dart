@@ -26,6 +26,9 @@ import 'dart:core';
 
 import 'package:walpixapp/widgets/shimmer_loading_widget.dart';
 
+/// Outer scaffold, so the menu opens above the floating tab bar.
+final homeScaffoldKey = GlobalKey<ScaffoldState>();
+
 class HomeTab extends StatefulWidget {
   const HomeTab({Key? key}) : super(key: key);
 
@@ -36,7 +39,6 @@ class HomeTab extends StatefulWidget {
 class _HomeTabState extends State<HomeTab> {
   int listIndex = 0;
   int currentPage = 0;
-  final _scaffoldKey = GlobalKey<ScaffoldState>();
 
   Future getData() async {
     Future.delayed(const Duration(milliseconds: 0)).then((value) {
@@ -79,9 +81,6 @@ class _HomeTabState extends State<HomeTab> {
     return internetbloc.hasInternet == false
         ? const NoInternetPage()
         : Scaffold(
-            key: _scaffoldKey,
-            drawer: DrawerWidget(ctx: context),
-            drawerScrimColor: Colors.black26,
             body: SafeArea(
               child: Column(children: <Widget>[
                 // navigation bar
@@ -92,7 +91,7 @@ class _HomeTabState extends State<HomeTab> {
                     child: Row(children: <Widget>[
                       IconButton(
                           onPressed: () {
-                            _scaffoldKey.currentState!.openDrawer();
+                            homeScaffoldKey.currentState!.openDrawer();
                           },
                           icon: const Icon(FontAwesomeIcons.stream,
                               size: 20)),
@@ -175,14 +174,9 @@ class _HomeTabState extends State<HomeTab> {
                                                 color: Colors.grey[200],
                                                 borderRadius:
                                                     BorderRadius.circular(20),
-                                                boxShadow: <BoxShadow>[
-                                                  BoxShadow(
-                                                    color: Colors.black
-                                                        .withOpacity(0.5),
-                                                    blurRadius: 20,
-                                                    offset: const Offset(5, 10),
-                                                  ),
-                                                ],
+                                                border: Border.all(
+                                                    color: Colors.white
+                                                        .withOpacity(0.14)),
                                                 image: DecorationImage(
                                                     image: imageProvider,
                                                     fit: BoxFit.cover)),
@@ -303,6 +297,10 @@ class _HomeScreenState extends State<HomeScreen> {
       // Back goes to the Home tab first, then leaves the app.
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
+        if (homeScaffoldKey.currentState?.isDrawerOpen ?? false) {
+          homeScaffoldKey.currentState!.closeDrawer();
+          return;
+        }
         if ((_pages.page ?? 0) > 0.5) {
           _goTo(0);
         } else {
@@ -310,6 +308,9 @@ class _HomeScreenState extends State<HomeScreen> {
         }
       },
       child: Scaffold(
+        key: homeScaffoldKey,
+        drawer: DrawerWidget(ctx: context),
+        drawerScrimColor: Colors.black54,
         body: Stack(children: [
           PageView(
             controller: _pages,

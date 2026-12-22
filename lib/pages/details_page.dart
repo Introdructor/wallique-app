@@ -1,3 +1,4 @@
+import 'package:walpixapp/widgets/glass_dialog.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:gal/gal.dart';
@@ -401,77 +402,33 @@ class _DetailsPageState extends State<DetailsPage> {
 
   // open the dialog when task is completed
   openCompleteDialog(altProgre) async {
-    return showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (dialogContext) => AlertDialog(
-              title: const Text("Booyah!!"),
-              content: Text("$altProgre"),
-              actions: [
-                TextButton(
-                    child: const Text("OK"),
-                    onPressed: () {
-                      context.read<AdsBloc>().showInterstitialAdAdmob();
-                      Navigator.pop(dialogContext);
-                    }),
-              ],
-            ));
+    final ads = context.read<AdsBloc>();
+    return showGlassDialog(context,
+        dismissible: false,
+        header: CircleAvatar(
+            radius: 34,
+            backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+            child: Icon(Icons.check_rounded,
+                size: 38,
+                color: Theme.of(context).colorScheme.onPrimaryContainer)),
+        title: 'All done!',
+        message: '$altProgre',
+        actions: [
+          GlassAction('OK', () => ads.showInterstitialAdAdmob(), primary: true)
+        ]);
   }
 
   // the dialog for setting the wallpaper
-  void openSetDialog() async {
-    showDialog(
-        context: context,
-        builder: (BuildContext context) {
-          return SimpleDialog(
-            shape: const RoundedRectangleBorder(
-                borderRadius: BorderRadius.all(Radius.circular(20))),
-            title: const Text("SET AS"),
-            contentPadding:
-                const EdgeInsets.only(left: 30, top: 40, bottom: 20, right: 40),
-            children: <Widget>[
-              ListTile(
-                contentPadding: const EdgeInsets.all(0),
-                leading: circularButton(Icons.format_paint, Colors.redAccent),
-                title: const Text("Set As Lock Screen"),
-                onTap: () async {
-                  await _setAsLockScreenWallpaper();
-                  Navigator.pop(context);
-                },
-              ),
-              const SizedBox(height: 5),
-              ListTile(
-                contentPadding: const EdgeInsets.all(0),
-                leading: circularButton(Icons.donut_large, Colors.blueAccent),
-                title: const Text("Set As Home Screen"),
-                onTap: () async {
-                  await _setAsHomeScreenWallpaper();
-                  Navigator.pop(context);
-                },
-              ),
-              const SizedBox(height: 5),
-              ListTile(
-                contentPadding: const EdgeInsets.all(0),
-                leading: circularButton(Icons.compare, Colors.orange),
-                title: const Text("Set As Both"),
-                onTap: () async {
-                  await _setAsBothWallpaper();
-                  Navigator.pop(context);
-                },
-              ),
-              const SizedBox(height: 40),
-              Center(
-                  child: TextButton(
-                child: const Text(
-                  "Cancel",
-                ),
-                onPressed: () {
-                  Navigator.pop(context);
-                },
-              ))
-            ],
-          );
-        });
+  void openSetDialog() {
+    showGlassDialog(context, title: 'Set wallpaper', actions: [
+      GlassAction('Lock screen', () => _setAsLockScreenWallpaper(),
+          icon: Icons.lock_outline),
+      GlassAction('Home screen', () => _setAsHomeScreenWallpaper(),
+          icon: Icons.home_outlined),
+      GlassAction('Both screens', () => _setAsBothWallpaper(),
+          icon: Icons.smartphone, primary: true),
+      GlassAction('Cancel', () {}),
+    ]);
   }
 
   // building the love logic
@@ -480,21 +437,6 @@ class _DetailsPageState extends State<DetailsPage> {
       loves.toString(),
       style: const TextStyle(color: Colors.black54, fontSize: 16),
     );
-  }
-
-  // the circular button
-  Widget circularButton(icon, color) {
-    return Container(
-        height: 45,
-        width: 45,
-        decoration: BoxDecoration(
-          color: color,
-          shape: BoxShape.circle,
-        ),
-        child: Icon(
-          icon,
-          color: Colors.white,
-        ));
   }
 
   // building the love icons
