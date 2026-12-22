@@ -309,6 +309,12 @@ class _DetailsPageState extends State<DetailsPage> {
 
   // setting wallpaper for
   //home lock and both screens
+  // The page may be gone by the time a download finishes.
+  @override
+  void setState(VoidCallback fn) {
+    if (mounted) super.setState(fn);
+  }
+
   _setAsLockScreenWallpaper() {
     Platform.isIOS
         ? setState(() {
@@ -324,7 +330,7 @@ class _DetailsPageState extends State<DetailsPage> {
       });
     }, onDone: () async {
       altProgress = await WallpaperSetter.lockScreen();
-      if (altProgress == 'Wallpaper set') openCompleteDialog(altProgress);
+      if (altProgress == 'Wallpaper set' && mounted) openCompleteDialog(altProgress);
       setState(() {
         downloading = false;
         altProgress = altProgress;
@@ -354,7 +360,7 @@ class _DetailsPageState extends State<DetailsPage> {
       });
     }, onDone: () async {
       altProgress = await WallpaperSetter.homeScreen();
-      if (altProgress == 'Wallpaper set') openCompleteDialog(altProgress);
+      if (altProgress == 'Wallpaper set' && mounted) openCompleteDialog(altProgress);
       setState(() {
         downloading = false;
         altProgress = altProgress;
@@ -384,7 +390,7 @@ class _DetailsPageState extends State<DetailsPage> {
       });
     }, onDone: () async {
       altProgress = await WallpaperSetter.bothScreen();
-      if (altProgress == 'Wallpaper set') openCompleteDialog(altProgress);
+      if (altProgress == 'Wallpaper set' && mounted) openCompleteDialog(altProgress);
 
       setState(() {
         downloading = false;
