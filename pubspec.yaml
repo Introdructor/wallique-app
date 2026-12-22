@@ -16,7 +16,7 @@ dependencies:
   connectivity_plus: ^2.1.0
   cool_alert: ^2.0.1
   cupertino_icons: ^1.0.2
-  dio: ^4.0.4
+  dio: ^5.3.0
   dots_indicator: ^2.0.0
   firebase_auth: ^4.19.4
   firebase_core: ^2.30.1
