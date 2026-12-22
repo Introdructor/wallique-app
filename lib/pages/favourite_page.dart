@@ -52,10 +52,22 @@ class _FavouritePageState extends State<FavouritePage> {
                     .doc(widget.uid!)
                     .snapshots(),
                 builder: (BuildContext context, AsyncSnapshot snapshot) {
-                  if (!snapshot.hasData) {
-                    return const CircularProgressIndicator();
+                  // without this an error leaves the spinner turning for ever
+                  if (snapshot.hasError) {
+                    final error = snapshot.error;
+                    final code = error is FirebaseException
+                        ? error.code
+                        : error.toString();
+                    return NoDataPage(
+                        title: "Could not load saved wallpapers\n($code)",
+                        icon: FontAwesomeIcons.triangleExclamation);
                   }
-                  List bookmarkedList = snapshot.data[_snapshotText];
+                  if (!snapshot.hasData) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  // a new account may have no document or no list yet
+                  final data = snapshot.data.data() as Map<String, dynamic>?;
+                  final List bookmarkedList = data?[_snapshotText] ?? [];
                   return FutureBuilder<List<Wallpaper>>(
                     future: _getData(bookmarkedList),
                     builder: (BuildContext context, AsyncSnapshot snapshot) {
