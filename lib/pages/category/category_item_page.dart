@@ -1,3 +1,4 @@
+import 'package:wallique/utils/staggered.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -85,11 +86,11 @@ class _CategoryItemPageState extends State<CategoryItemPage> {
       body: Column(
         children: [
           Expanded(
-            child: StaggeredGridView.countBuilder(
-              crossAxisCount: 4,
+            child: MasonryGridView.count(
+              crossAxisCount: 2,
               controller: scrollController,
               itemCount: data.length + 1,
-              itemBuilder: (BuildContext context, int index) {
+              itemBuilder: staggered((BuildContext context, int index) {
                 if (index < data.length) {
                   final Wallpaper d = data[index];
                   return GestureDetector(
@@ -147,9 +148,7 @@ class _CategoryItemPageState extends State<CategoryItemPage> {
                         child: CupertinoActivityIndicator()),
                   ),
                 );
-              },
-              staggeredTileBuilder: (int index) =>
-                  StaggeredTile.count(2, index.isEven ? 4 : 3),
+              }),
               mainAxisSpacing: 10,
               crossAxisSpacing: 10,
               padding: const EdgeInsets.all(15),

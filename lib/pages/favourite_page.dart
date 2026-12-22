@@ -1,3 +1,4 @@
+import 'package:wallique/utils/staggered.dart';
 
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -77,9 +78,9 @@ class _FavouritePageState extends State<FavouritePage> {
 
   // building the snapshot list
   Widget _buildList(List<Wallpaper> wallpapers) {
-    return StaggeredGridView.countBuilder(
-        crossAxisCount: 4,
-        itemBuilder: (BuildContext context, int index) {
+    return MasonryGridView.count(
+        crossAxisCount: 2,
+        itemBuilder: staggered((BuildContext context, int index) {
           Wallpaper wallpaper = wallpapers[index];
           return GestureDetector(
               child: Stack(children: <Widget>[
@@ -122,12 +123,10 @@ class _FavouritePageState extends State<FavouritePage> {
                         builder: (context) =>
                             DetailsPage(wallpaper: wallpaper)));
               });
-        },
+        }),
         itemCount: wallpapers.length,
         mainAxisSpacing: 10,
         crossAxisSpacing: 10,
-        padding: const EdgeInsets.all(15),
-        staggeredTileBuilder: (int index) =>
-            StaggeredTile.count(2, index.isEven ? 4 : 3));
+        padding: const EdgeInsets.all(15),);
   }
 }

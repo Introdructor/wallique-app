@@ -1,3 +1,4 @@
+import 'package:wallique/utils/staggered.dart';
 import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -80,11 +81,11 @@ class _TrendingPostsTabState extends State<TrendingPostsTab>
     return Column(
       children: [
         Expanded(
-          child: StaggeredGridView.countBuilder(
+          child: MasonryGridView.count(
             controller: scrollController,
-            crossAxisCount: 4,
+            crossAxisCount: 2,
             itemCount: data.length + 1,
-            itemBuilder: (BuildContext context, int index) {
+            itemBuilder: staggered((BuildContext context, int index) {
               if (index < data.length) {
                 final Wallpaper d = data[index];
                 return GestureDetector(
@@ -145,9 +146,7 @@ class _TrendingPostsTabState extends State<TrendingPostsTab>
                       child: CupertinoActivityIndicator()),
                 ),
               );
-            },
-            staggeredTileBuilder: (int index) =>
-                StaggeredTile.count(2, index.isEven ? 4 : 3),
+            }),
             mainAxisSpacing: 10,
             crossAxisSpacing: 10,
             padding: const EdgeInsets.all(16),

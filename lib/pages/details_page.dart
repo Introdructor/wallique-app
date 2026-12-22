@@ -3,7 +3,6 @@ import 'package:gal/gal.dart';
 import 'package:wallique/utils/wallpaper_setter.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:cool_alert/cool_alert.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -415,21 +414,21 @@ class _DetailsPageState extends State<DetailsPage> {
 
   // open the dialog when task is completed
   openCompleteDialog(altProgre) async {
-    return CoolAlert.show(
+    return showDialog(
         context: context,
-        type: CoolAlertType.success,
-        text: altProgre,
-        confirmBtnColor: const Color(0xff0ac372),
-        confirmBtnText: "OK",
-        title: "Booyah!!",
         barrierDismissible: false,
-        borderRadius: 20,
-        animType: CoolAlertAnimType.slideInUp,
-        backgroundColor: Colors.white,
-        onConfirmBtnTap: () {
-          context.read<AdsBloc>().showInterstitialAdAdmob();
-          Navigator.pop(context);
-        });
+        builder: (dialogContext) => AlertDialog(
+              title: const Text("Booyah!!"),
+              content: Text("$altProgre"),
+              actions: [
+                TextButton(
+                    child: const Text("OK"),
+                    onPressed: () {
+                      context.read<AdsBloc>().showInterstitialAdAdmob();
+                      Navigator.pop(dialogContext);
+                    }),
+              ],
+            ));
   }
 
   // the dialog for setting the wallpaper
