@@ -101,7 +101,15 @@ class _SignInPageState extends State<SignInPage> {
                 padding: const EdgeInsets.only(right: 16),
                 child: Glass(
                   radius: BorderRadius.circular(24),
-                  child: TextButton.icon(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      // soft red glow from the centre
+                      gradient: RadialGradient(radius: 1.1, colors: [
+                        Colors.red.withOpacity(0.38),
+                        Colors.red.withOpacity(0),
+                      ]),
+                    ),
+                    child: TextButton.icon(
                     style: TextButton.styleFrom(
                         foregroundColor:
                             Theme.of(context).colorScheme.onSurface,
@@ -111,6 +119,7 @@ class _SignInPageState extends State<SignInPage> {
                     },
                     icon: const Icon(Icons.person_outline, size: 18),
                     label: const Text("Guest"),
+                  ),
                   ),
                 ),
               )
