@@ -1,0 +1,98 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart';
+import 'package:walpixapp/utils/cached_network_image.dart';
+import 'package:walpixapp/widgets/shimmer_loading_widget.dart';
+
+/// Swipeable cards. [itemBuilder] gets the sideways shift for the picture
+/// inside the card, so that it drifts while the card is swiped.
+class CardPager extends StatefulWidget {
+  final int count;
+  final double viewportFraction;
+  final ValueChanged<int>? onPageChanged;
+  final Widget Function(BuildContext context, int index, double shift)
+      itemBuilder;
+
+  const CardPager(
+      {Key? key,
+      required this.count,
+      required this.itemBuilder,
+      this.viewportFraction = 0.82,
+      this.onPageChanged})
+      : super(key: key);
+
+  @override
+  State<CardPager> createState() => _CardPagerState();
+}
+
+class _CardPagerState extends State<CardPager> {
+  late final PageController _pages =
+      PageController(viewportFraction: widget.viewportFraction);
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PageView.builder(
+      controller: _pages,
+      itemCount: widget.count,
+      onPageChanged: widget.onPageChanged,
+      itemBuilder: (context, i) => AnimatedBuilder(
+        animation: _pages,
+        builder: (context, _) {
+          final page = _pages.hasClients && _pages.position.haveDimensions
+              ? _pages.page!
+              : _pages.initialPage.toDouble();
+          final delta = (i - page).clamp(-1.0, 1.0).toDouble();
+          return Transform.scale(
+            scale: 1 - 0.08 * delta.abs(),
+            child: widget.itemBuilder(context, i, -0.1 * delta),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Rounded picture, slightly larger than its frame so it has room to move.
+class ParallaxImage extends StatelessWidget {
+  final String url;
+  final double shift;
+  final double radius;
+
+  const ParallaxImage(
+      {Key? key, required this.url, required this.shift, this.radius = 22})
+      : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    final corners = BorderRadius.circular(radius);
+    return Container(
+      foregroundDecoration: BoxDecoration(
+          borderRadius: corners,
+          border: Border.all(color: Colors.white.withOpacity(0.14))),
+      child: ClipRRect(
+        borderRadius: corners,
+        child: FractionalTranslation(
+          translation: Offset(shift, 0),
+          child: Transform.scale(
+            scale: 1.22,
+            child: CachedNetworkImage(
+              imageUrl: url,
+              cacheManager: CustomCacheManager.instance,
+              fit: BoxFit.cover,
+              width: double.infinity,
+              height: double.infinity,
+              placeholder: (context, url) => const LoadingWidget1(),
+              errorWidget: (context, url, error) =>
+                  const Center(child: Icon(Icons.error)),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

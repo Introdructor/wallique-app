@@ -1,4 +1,3 @@
-import 'package:carousel_slider/carousel_slider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -17,6 +16,8 @@ import 'package:walpixapp/models/config_file.dart';
 import 'package:walpixapp/pages/category/category_page.dart';
 import 'package:walpixapp/pages/details_page.dart';
 import 'package:walpixapp/pages/explore_page.dart';
+import 'package:walpixapp/models/wallpaper_model.dart';
+import 'package:walpixapp/widgets/card_pager.dart';
 import 'package:walpixapp/pages/favourite_page.dart';
 import 'package:walpixapp/pages/no_internet_page.dart';
 import 'package:walpixapp/utils/dialog.dart';
@@ -65,6 +66,37 @@ class _HomeTabState extends State<HomeTab> {
     getData();
     admobADS();
     // initOneSignal();
+  }
+
+  Widget _featured(Wallpaper i, double shift) {
+    const style = TextStyle(
+        decoration: TextDecoration.none, color: Colors.white, fontSize: 14);
+    return GestureDetector(
+      onTap: () => Navigator.push(context,
+          MaterialPageRoute(builder: (context) => DetailsPage(wallpaper: i))),
+      child: Padding(
+        padding:
+            const EdgeInsets.only(left: 10, right: 10, top: 10, bottom: 50),
+        child: Stack(fit: StackFit.expand, children: [
+          Hero(
+              tag: i.name,
+              child: ParallaxImage(
+                  url: i.thumbnail, shift: shift, radius: 20)),
+          Positioned(
+            left: 30,
+            right: 30,
+            bottom: 30,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(i.collections, style: style),
+                Text(i.name, style: style.copyWith(fontSize: 25)),
+              ],
+            ),
+          ),
+        ]),
+      ),
+    );
   }
 
   @override
@@ -133,117 +165,18 @@ class _HomeTabState extends State<HomeTab> {
                     ])),
                 // carousel effect
                 Stack(children: <Widget>[
-                  CarouselSlider(
-                    options: CarouselOptions(
-                        enlargeStrategy: CenterPageEnlargeStrategy.height,
-                        initialPage: 0,
-                        viewportFraction: 0.90,
-                        enlargeCenterPage: true,
-                        enableInfiniteScroll: false,
-                        height: h * 0.68,
-                        onPageChanged: (int index, r) {
-                          setState(() {
-                            listIndex = index;
-                          });
-                        }),
-                    items: db.allWallpapers.isEmpty
-                        ? [0, 1]
-                            .take(1)
-                            .map((f) => const ShimmerLoadingWidget())
-                            .toList()
-                        : db.allWallpapers.take(6).map((i) {
-                            return Builder(
-                              builder: (BuildContext context) {
-                                return Container(
-                                    width: MediaQuery.of(context).size.width,
-                                    margin: const EdgeInsets.symmetric(
-                                        horizontal: 0),
-                                    child: GestureDetector(
-                                      child: CachedNetworkImage(
-                                        imageUrl: i.thumbnail,
-                                        imageBuilder:
-                                            (context, imageProvider) => Hero(
-                                          tag: i.name,
-                                          child: Container(
-                                            margin: const EdgeInsets.only(
-                                                left: 10,
-                                                right: 10,
-                                                top: 10,
-                                                bottom: 50),
-                                            decoration: BoxDecoration(
-                                                color: Colors.grey[200],
-                                                borderRadius:
-                                                    BorderRadius.circular(20),
-                                                border: Border.all(
-                                                    color: Colors.white
-                                                        .withOpacity(0.14)),
-                                                image: DecorationImage(
-                                                    image: imageProvider,
-                                                    fit: BoxFit.cover)),
-                                            child: Padding(
-                                                padding: const EdgeInsets.only(
-                                                    left: 30, bottom: 30),
-                                                child: Row(
-                                                  crossAxisAlignment:
-                                                      CrossAxisAlignment.end,
-                                                  children: <Widget>[
-                                                    Flexible(
-                                                      fit: FlexFit.loose,
-                                                      child: Column(
-                                                        mainAxisAlignment:
-                                                            MainAxisAlignment
-                                                                .end,
-                                                        crossAxisAlignment:
-                                                            CrossAxisAlignment
-                                                                .start,
-                                                        children: <Widget>[
-                                                          Text(
-                                                            i.collections,
-                                                            style: const TextStyle(
-                                                                decoration:
-                                                                    TextDecoration
-                                                                        .none,
-                                                                color: Colors
-                                                                    .white,
-                                                                fontSize: 14),
-                                                          ),
-                                                          Text(
-                                                            i.name,
-                                                            style: const TextStyle(
-                                                                decoration:
-                                                                    TextDecoration
-                                                                        .none,
-                                                                color: Colors
-                                                                    .white,
-                                                                fontSize: 25),
-                                                          )
-                                                        ],
-                                                      ),
-                                                    ),
-                                                    const Spacer(),
-                                                  ],
-                                                )),
-                                          ),
-                                        ),
-                                        placeholder: (context, url) =>
-                                            const ShimmerLoadingWidget(),
-                                        errorWidget: (context, url, error) =>
-                                            const Icon(
-                                          Icons.error,
-                                          size: 40,
-                                        ),
-                                      ),
-                                      onTap: () {
-                                        Navigator.push(
-                                            context,
-                                            MaterialPageRoute(
-                                                builder: (context) =>
-                                                    DetailsPage(wallpaper: i)));
-                                      },
-                                    ));
-                              },
-                            );
-                          }).toList(),
+                  SizedBox(
+                    height: h * 0.68,
+                    child: db.allWallpapers.isEmpty
+                        ? const ShimmerLoadingWidget()
+                        : CardPager(
+                            viewportFraction: 0.90,
+                            count: db.allWallpapers.take(6).length,
+                            onPageChanged: (index) =>
+                                setState(() => listIndex = index),
+                            itemBuilder: (context, index, shift) =>
+                                _featured(db.allWallpapers[index], shift),
+                          ),
                   ),
                 ]),
                 //dots indicator
