@@ -15,8 +15,8 @@ class GuestButton extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           gradient: RadialGradient(radius: 2.2, colors: [
-            scheme.primary.withOpacity(0.18),
-            scheme.primary.withOpacity(0.07),
+            scheme.primary.withOpacity(0.24),
+            scheme.primary.withOpacity(0.10),
           ]),
         ),
         child: TextButton.icon(
