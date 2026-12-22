@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:walpixapp/widgets/glass.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:provider/provider.dart';
 import 'package:rounded_loading_button_plus/rounded_loading_button.dart';
@@ -107,13 +108,13 @@ class _SignInPageState extends State<SignInPage> {
       body: SafeArea(
           child: Padding(
         padding:
-            const EdgeInsets.only(top: 90, left: 40, right: 40, bottom: 20),
+            const EdgeInsets.only(top: 60, left: 32, right: 32, bottom: 48),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: <Widget>[
-            Flexible(
-                flex: 2,
-                child: Column(
+            Expanded(
+                child: SingleChildScrollView(
+                    child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Image(
@@ -130,47 +131,36 @@ class _SignInPageState extends State<SignInPage> {
                         "Explore free wallpapers for your phone and set them to your HomeScreen or LockScreen with just one click.",
                         style: TextStyle(fontSize: 15, color: Colors.grey[200]))
                   ],
-                )),
-            // rounded google button
-            Flexible(
-                flex: 2,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    SizedBox(
-                      height: 45,
-                      width: MediaQuery.of(context).size.width * 0.70,
-                      child: RoundedLoadingButton(
-                        successColor: Colors.red,
-                        child: const Wrap(
-                          children: [
-                            Icon(
-                              FontAwesomeIcons.google,
-                              size: 25,
-                              color: Colors.white,
-                            ),
-                            SizedBox(
-                              width: 15,
-                            ),
-                            Text(
-                              'Sign In with Google',
-                              style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w500,
-                                  color: Colors.white),
-                            )
-                          ],
-                        ),
-                        controller: _roundedLoadingButtonController,
-                        onPressed: () => handleGoogleSignIN(),
-                        width: MediaQuery.of(context).size.width * 0.80,
-                        color: Colors.red,
-                        elevation: 0,
-                        borderRadius: 25,
-                      ),
-                    ),
-                  ],
-                ))
+                ))),
+            // glass Google button, pinned near the bottom
+            Glass(
+              radius: BorderRadius.circular(28),
+              child: LayoutBuilder(
+                builder: (context, box) => RoundedLoadingButton(
+                  controller: _roundedLoadingButtonController,
+                  onPressed: () => handleGoogleSignIN(),
+                  width: box.maxWidth,
+                  height: 56,
+                  color: Colors.transparent,
+                  successColor: Colors.green,
+                  elevation: 0,
+                  borderRadius: 28,
+                  child: const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(FontAwesomeIcons.google,
+                          size: 20, color: Colors.white),
+                      SizedBox(width: 14),
+                      Text('Sign In with Google',
+                          style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
       )),

@@ -25,8 +25,9 @@ class _CategoryPageState extends State<CategoryPage> {
       body: databloc.categories.isEmpty
           ? const Center(child: CircularProgressIndicator())
           : Padding(
-        padding: const EdgeInsets.all(15),
+        padding: const EdgeInsets.fromLTRB(15, 15, 15, 0),
         child: GridView.builder(
+          padding: const EdgeInsets.only(bottom: 110),
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 2,
             crossAxisSpacing: 14,

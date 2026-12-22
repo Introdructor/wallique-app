@@ -127,6 +127,6 @@ class _FavouritePageState extends State<FavouritePage> {
         itemCount: wallpapers.length,
         mainAxisSpacing: 10,
         crossAxisSpacing: 10,
-        padding: const EdgeInsets.all(15),);
+        padding: const EdgeInsets.fromLTRB(15, 15, 15, 110),);
   }
 }
