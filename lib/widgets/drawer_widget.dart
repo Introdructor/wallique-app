@@ -1,6 +1,7 @@
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:wallique/widgets/glass.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -67,9 +68,13 @@ class _DrawerWidgetState extends State<DrawerWidget> {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: Drawer(
-        child: Padding(
+    return Drawer(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      child: Glass(
+        radius: const BorderRadius.horizontal(right: Radius.circular(28)),
+        child: SafeArea(
+          child: Padding(
           padding: const EdgeInsets.only(left: 15),
           child: Column(
             children: <Widget>[
@@ -125,7 +130,7 @@ class _DrawerWidgetState extends State<DrawerWidget> {
                   );
                 },
                 separatorBuilder: (BuildContext context, int index) {
-                  return const Divider();
+                  return const Divider(color: Colors.white12);
                 },
               )),
 
@@ -135,7 +140,7 @@ class _DrawerWidgetState extends State<DrawerWidget> {
                     ? Container()
                     : Column(
                         children: [
-                          const Divider(),
+                          const Divider(color: Colors.white12),
                           GestureDetector(
                               child: const SizedBox(
                                 height: 45,
@@ -163,6 +168,7 @@ class _DrawerWidgetState extends State<DrawerWidget> {
               ])
             ],
           ),
+        ),
         ),
       ),
     );

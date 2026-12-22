@@ -8,6 +8,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:wallique/widgets/glass.dart';
+import 'package:wallique/widgets/glass.dart';
 import 'package:flutter/services.dart';
 
 import 'package:provider/provider.dart';
@@ -100,7 +101,7 @@ class _DetailsPageState extends State<DetailsPage> {
     return ib.hasInternet == false
         ? const NoInternetPage()
         : Scaffold(
-            backgroundColor: const Color(0xFF1E1E1E),
+            backgroundColor: const Color(0xFF000000),
             key: scaffoldKey,
             body: Stack(
               children: [
@@ -147,12 +148,10 @@ class _DetailsPageState extends State<DetailsPage> {
           top: 40,
           right: 20,
           child: GestureDetector(
-            child: Container(
-                height: 40,
-                width: 40,
-                decoration: const BoxDecoration(
-                    color: Colors.white, shape: BoxShape.circle),
-                child: _buildLoveIcons(sb.uid)),
+            child: Glass(
+              radius: BorderRadius.circular(22),
+              child: SizedBox(height: 44, width: 44, child: _buildLoveIcons(sb.uid)),
+            ),
             onTap: () {
               _loveIconPressed();
             },
@@ -162,16 +161,9 @@ class _DetailsPageState extends State<DetailsPage> {
           top: 40,
           left: 20,
           child: GestureDetector(
-            child: Container(
-              height: 40,
-              width: 40,
-              decoration: const BoxDecoration(
-                  color: Colors.white, shape: BoxShape.circle),
-              child: const Icon(
-                Icons.close,
-                size: 25,
-                color: Color(0xFF1E1E1E),
-              ),
+            child: Glass(
+              radius: BorderRadius.circular(22),
+              child: SizedBox(height: 44, width: 44, child: const Icon(Icons.close, size: 24, color: Colors.white)),
             ),
             onTap: () {
               Navigator.pop(context);
@@ -514,11 +506,11 @@ class _DetailsPageState extends State<DetailsPage> {
               .snapshots(),
           builder: (context, AsyncSnapshot<DocumentSnapshot> snap) {
             if (!snap.hasData) {
-              return Icon(Icons.favorite, color: Colors.grey[500]);
+              return Icon(Icons.favorite, color: Colors.white70);
             }
 
             if (!snap.data!.exists) {
-              return Icon(Icons.favorite, color: Colors.grey[500]);
+              return Icon(Icons.favorite, color: Colors.white70);
             }
 
             List<dynamic> lovedItems = snap.data!['loved_items'];
@@ -527,11 +519,11 @@ class _DetailsPageState extends State<DetailsPage> {
                 .any((item) => item['url'] == widget.wallpaper!.url)) {
               return const Icon(Icons.favorite, color: Colors.redAccent);
             } else {
-              return Icon(Icons.favorite, color: Colors.grey[500]);
+              return Icon(Icons.favorite, color: Colors.white70);
             }
           });
     } else {
-      return Icon(Icons.favorite, color: Colors.grey[500]);
+      return Icon(Icons.favorite, color: Colors.white70);
     }
   }
 
