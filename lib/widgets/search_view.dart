@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:wallique/bloc/data_bloc.dart';
 import 'package:wallique/models/wallpaper_model.dart';
+import 'package:wallique/utils/motion.dart';
 import 'package:wallique/utils/wallpaper_search.dart';
 import 'package:wallique/widgets/wallpaper_tile.dart';
 
@@ -13,7 +14,7 @@ class SearchIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return IconButton(
+    return Bouncy(pressed: 0.88, child: IconButton(
       tooltip: 'Search',
       onPressed: onTap,
       icon: const Icon(Icons.search_rounded, size: 22),
@@ -25,7 +26,7 @@ class SearchIconButton extends StatelessWidget {
         backgroundColor: scheme.onSurface.withOpacity(0.12),
         side: BorderSide(color: scheme.onSurface.withOpacity(0.24)),
       ),
-    );
+    ));
   }
 }
 
@@ -140,6 +141,8 @@ class _SearchViewState extends State<SearchView> {
             child: _guard(
                 typing,
                 WallpaperGrid(
+                    // new results start at the top
+                    key: ValueKey('$query|$_colour|$category'),
                     walls: results,
                     tag: widget.tag,
                     bottom: widget.bottom,
@@ -323,7 +326,7 @@ class SearchChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final shape = BorderRadius.circular(18);
-    return Material(
+    return Bouncy(pressed: 0.9, child: Material(
       color: selected
           ? scheme.primary.withOpacity(0.26)
           : scheme.onSurface.withOpacity(0.08),
@@ -352,6 +355,6 @@ class SearchChip extends StatelessWidget {
           ]),
         ),
       ),
-    );
+    ));
   }
 }

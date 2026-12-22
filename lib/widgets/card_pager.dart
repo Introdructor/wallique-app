@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:wallique/utils/cached_network_image.dart';
+import 'package:wallique/utils/motion.dart';
 import 'package:wallique/widgets/shimmer_loading_widget.dart';
 
 /// Swipeable cards. [itemBuilder] gets the sideways shift for the picture
@@ -38,6 +39,7 @@ class _CardPagerState extends State<CardPager> {
   Widget build(BuildContext context) {
     return PageView.builder(
       controller: _pages,
+      physics: const BouncyPagePhysics(parent: BouncingScrollPhysics()),
       itemCount: widget.count,
       onPageChanged: widget.onPageChanged,
       itemBuilder: (context, i) => AnimatedBuilder(
@@ -49,7 +51,9 @@ class _CardPagerState extends State<CardPager> {
           final delta = (i - page).clamp(-1.0, 1.0).toDouble();
           return Transform.scale(
             scale: 1 - 0.08 * delta.abs(),
-            child: widget.itemBuilder(context, i, -0.1 * delta),
+            child: Bouncy(
+                pressed: 0.97,
+                child: widget.itemBuilder(context, i, -0.1 * delta)),
           );
         },
       ),

@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:wallique/utils/motion.dart';
 
 /// Frosted, tinted highlight used by the sliding pills.
 class GlassBubble extends StatelessWidget {
@@ -16,7 +17,8 @@ class GlassBubble extends StatelessWidget {
     final corners = BorderRadius.circular(radius);
     return AnimatedScale(
       scale: pressed ? 1.07 : 1, // lifts a little while held
-      duration: const Duration(milliseconds: 140),
+      duration: const Duration(milliseconds: 450),
+      curve: Curves.elasticOut,
       child: DecoratedBox(
         decoration: BoxDecoration(borderRadius: corners, boxShadow: [
           BoxShadow(
@@ -102,14 +104,15 @@ class _SlidingSegmentsState extends State<SlidingSegments> {
           height: widget.height,
           child: TweenAnimationBuilder<double>(
             tween: Tween(end: _drag ?? widget.selected.toDouble()),
-            duration: Duration(milliseconds: _drag == null ? 240 : 0),
-            curve: Curves.easeOutCubic,
-            builder: (context, v, _) => Stack(children: [
+            duration: Duration(milliseconds: _drag == null ? 420 : 0),
+            curve: Curves.easeOutBack,
+            builder: (context, v, _) => Stack(clipBehavior: Clip.none, children: [
               Align(
                 alignment: Alignment(v / (count - 1) * 2 - 1, 0),
                 child: FractionallySizedBox(
-                  widthFactor: 1 / count,
-                  heightFactor: 1,
+                  // stretches like liquid on the way
+                  widthFactor: (1 + 0.10 * stretchAt(v)) / count,
+                  heightFactor: 1 - 0.10 * stretchAt(v),
                   child: GlassBubble(
                       radius: widget.height / 2, pressed: _drag != null),
                 ),

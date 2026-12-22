@@ -3,6 +3,7 @@ import 'package:wallique/widgets/glass_dialog.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:gal/gal.dart';
+import 'package:wallique/utils/motion.dart';
 import 'package:wallique/utils/wallpaper_setter.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -215,14 +216,14 @@ class _DetailsPageState extends State<DetailsPage> {
     return Semantics(
       button: true,
       label: label,
-      child: GestureDetector(
+      child: Bouncy(pressed: 0.88, child: GestureDetector(
         onTap: onTap,
         child: Glass(
           onPhoto: true,
           radius: BorderRadius.circular(22),
           child: SizedBox(height: 44, width: 44, child: icon),
         ),
-      ),
+      )),
     );
   }
 

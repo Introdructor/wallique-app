@@ -3,6 +3,7 @@ import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:wallique/models/wallpaper_model.dart';
 import 'package:wallique/pages/details_page.dart';
 import 'package:wallique/utils/cached_network_image.dart';
+import 'package:wallique/utils/motion.dart';
 import 'package:wallique/utils/staggered.dart';
 
 /// Two uneven columns of wallpapers with their names on the pictures.
@@ -21,7 +22,10 @@ class WallpaperGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MasonryGridView.count(
+    return JellyScroll(
+      builder: (controller) => MasonryGridView.count(
+      controller: controller,
+      physics: JellyScroll.physics,
       crossAxisCount: 2,
       mainAxisSpacing: 10,
       crossAxisSpacing: 10,
@@ -30,7 +34,7 @@ class WallpaperGrid extends StatelessWidget {
       itemCount: walls.length,
       itemBuilder: staggered((context, i) {
         final wall = walls[i];
-        return GestureDetector(
+        return WavyRow(row: i ~/ 2, child: Bouncy(child: GestureDetector(
           onTap: () {
             FocusScope.of(context).unfocus();
             onOpen?.call();
@@ -51,9 +55,9 @@ class WallpaperGrid extends StatelessWidget {
               ),
             ),
           ]),
-        );
+        )));
       }),
-    );
+    ));
   }
 }
 

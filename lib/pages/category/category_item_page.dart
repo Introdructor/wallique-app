@@ -1,18 +1,15 @@
-import 'package:wallique/widgets/wallpaper_card.dart';
-import 'package:wallique/utils/staggered.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:provider/provider.dart';
-import 'package:wallique/models/config_file.dart';
+import 'package:wallique/bloc/data_bloc.dart';
+import 'package:wallique/models/wallpaper_model.dart';
 import 'package:wallique/pages/details_page.dart';
-import 'package:wallique/utils/snacbar_widget.dart';
+import 'package:wallique/utils/motion.dart';
+import 'package:wallique/utils/staggered.dart';
+import 'package:wallique/widgets/wallpaper_card.dart';
 
-import '../../bloc/data_bloc.dart';
-import '../../models/wallpaper_model.dart';
-
-class CategoryItemPage extends StatefulWidget {
+/// The one page behind every category, new ones included.
+class CategoryItemPage extends StatelessWidget {
   final String? title;
   final String? selectedCatagory;
 
@@ -20,110 +17,40 @@ class CategoryItemPage extends StatefulWidget {
       : super(key: key);
 
   @override
-  _CategoryItemPageState createState() => _CategoryItemPageState();
-}
-
-class _CategoryItemPageState extends State<CategoryItemPage> {
-  ScrollController? scrollController;
-  DocumentSnapshot? _lastVisible;
-  late bool _isLoading;
-  late List<Wallpaper> data;
-
-  // init state
-  @override
-  void initState() {
-    scrollController = ScrollController()..addListener(_scrollListener);
-    _isLoading = true;
-    _getData();
-    super.initState();
-  }
-
-  @override
-  void dispose() {
-    scrollController!.removeListener(_scrollListener);
-    super.dispose();
-  }
-
-  void _scrollListener() {
-    if (!_isLoading) {
-      if (scrollController!.position.pixels ==
-          scrollController!.position.maxScrollExtent) {
-        setState(() => _isLoading = true);
-        _getData();
-      }
-    }
-  }
-
-  List<Wallpaper> _filteredWallpapers(
-      List<Wallpaper> allWallpapers, String category) {
-    return allWallpapers
-        .where((wallpaper) => wallpaper.collections == category)
-        .toList();
-  }
-
-  Future<Null> _getData() async {
-    final db = context.read<DataBloc>();
-
-    if (_lastVisible == null) {
-      data = _filteredWallpapers(db.allWallpapers, widget.selectedCatagory!);
-    } else {}
-
-    setState(() => _isLoading = false);
-    return null;
-  }
-
-  @override
   Widget build(BuildContext context) {
+    final db = context.watch<DataBloc>();
+    final walls = db.allWallpapers
+        .where((w) => w.collections == selectedCatagory)
+        .toList();
     return Scaffold(
-      appBar: AppBar(
-        centerTitle: false,
-        title: Text(
-          widget.title!,
+      appBar: AppBar(centerTitle: false, title: Text(title!)),
+      body: JellyScroll(
+        onRefresh: db.refresh,
+        builder: (controller) => MasonryGridView.count(
+          controller: controller,
+          physics: JellyScroll.physics,
+          crossAxisCount: 2,
+          mainAxisSpacing: 10,
+          crossAxisSpacing: 10,
+          padding: EdgeInsets.fromLTRB(
+              15, 15, 15, MediaQuery.of(context).padding.bottom + 24),
+          itemCount: walls.length,
+          itemBuilder: staggered((context, i) => WavyRow(
+              row: i ~/ 2, child: Bouncy(child: _card(context, walls[i], i)))),
         ),
       ),
-      body: Column(
-        children: [
-          Expanded(
-            child: MasonryGridView.count(
-              crossAxisCount: 2,
-              controller: scrollController,
-              itemCount: data.length + 1,
-              itemBuilder: staggered((BuildContext context, int index) {
-                if (index < data.length) {
-                  final Wallpaper d = data[index];
-                  return GestureDetector(
-                    child: WallpaperCard(
-                      imageUrl: d.thumbnail,
-                      heroTag: 'category$index',
-                      title: d.name,
-                      subtitle: d.author),
-                  onTap: () {
-                      Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                              builder: (context) => DetailsPage(
-                                    wallpaper: d,
-                                  )));
-                    },
-                  );
-                }
-                return Center(
-                  child: Opacity(
-                    opacity: _isLoading ? 1.0 : 0.0,
-                    child: const SizedBox(
-                        width: 32.0,
-                        height: 32.0,
-                        child: CupertinoActivityIndicator()),
-                  ),
-                );
-              }),
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              padding: const EdgeInsets.all(15),
-            ),
-          ),
-        ],
-      ),
+    );
+  }
+
+  Widget _card(BuildContext context, Wallpaper wall, int i) {
+    return GestureDetector(
+      onTap: () => Navigator.push(context,
+          MaterialPageRoute(builder: (_) => DetailsPage(wallpaper: wall))),
+      child: WallpaperCard(
+          imageUrl: wall.thumbnail,
+          heroTag: 'category$i',
+          title: wall.name,
+          subtitle: wall.author),
     );
   }
 }

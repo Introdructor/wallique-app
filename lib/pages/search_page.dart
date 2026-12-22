@@ -5,6 +5,7 @@ import 'package:wallique/bloc/data_bloc.dart';
 import 'package:wallique/pages/category/category_item_page.dart';
 import 'package:wallique/pages/no_data_page.dart';
 import 'package:wallique/utils/cached_network_image.dart';
+import 'package:wallique/utils/motion.dart';
 import 'package:wallique/widgets/category_banner.dart';
 import 'package:wallique/widgets/search_view.dart';
 
@@ -73,7 +74,10 @@ class _SearchPageState extends State<SearchPage> {
   }
 
   Widget _idle(DataBloc db, ValueChanged<String> search) {
-    return CustomScrollView(
+    return JellyScroll(
+      builder: (controller) => CustomScrollView(
+      controller: controller,
+      physics: JellyScroll.physics,
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       slivers: [
         if (_recent.isNotEmpty)
@@ -114,7 +118,7 @@ class _SearchPageState extends State<SearchPage> {
                 mainAxisExtent: 104),
             delegate: SliverChildBuilderDelegate((context, i) {
               final name = db.categories[i]['name']!;
-              return GestureDetector(
+              return WavyRow(row: i ~/ 2, child: Bouncy(child: GestureDetector(
                 onTap: () {
                   // or the keyboard would pop up again on the way back
                   FocusScope.of(context).unfocus();
@@ -131,11 +135,11 @@ class _SearchPageState extends State<SearchPage> {
                       .where((w) => w.collections == name)
                       .length,
                 ),
-              );
+              )));
             }, childCount: db.categories.length),
           ),
         ),
       ],
-    );
+    ));
   }
 }

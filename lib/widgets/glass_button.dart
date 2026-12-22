@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:wallique/utils/motion.dart';
 
 /// Clear glass pill, or a round button when only [icon] is given.
 class GlassButton extends StatelessWidget {
@@ -24,7 +25,7 @@ class GlassButton extends StatelessWidget {
       label: label,
       excludeSemantics: true,
       onTap: onTap,
-      child: Material(
+      child: Bouncy(pressed: onTap == null ? 1 : 0.95, child: Material(
         type: MaterialType.transparency,
         child: Ink(
           height: 52,
@@ -61,7 +62,7 @@ class GlassButton extends StatelessWidget {
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 }

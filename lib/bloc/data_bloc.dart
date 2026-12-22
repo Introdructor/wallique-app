@@ -35,6 +35,16 @@ class DataBloc extends ChangeNotifier {
   final List<Map<String, String>> _categories = [];
   List<Map<String, String>> get categories => _categories;
 
+  /// Fetches the list again; keeps the current one if that fails.
+  Future<void> refresh() async {
+    try {
+      await getWallpapers().timeout(const Duration(seconds: 20));
+      await _getColours().timeout(const Duration(seconds: 20));
+    } catch (e) {
+      if (kDebugMode) print('Could not refresh: $e');
+    }
+  }
+
   Future<void> getWallpapers() async {
     final response = await http.get(
         Uri.parse('https://raw.githubusercontent.com/Introdructor/wallique_json/wallique/wallique.json')

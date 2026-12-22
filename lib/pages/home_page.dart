@@ -20,6 +20,7 @@ import 'package:wallique/pages/favourite_page.dart';
 import 'package:wallique/pages/no_internet_page.dart';
 import 'package:wallique/pages/search_page.dart';
 import 'package:wallique/utils/dialog.dart';
+import 'package:wallique/utils/motion.dart';
 import 'package:wallique/widgets/drawer_widget.dart';
 import 'package:wallique/widgets/search_view.dart';
 import 'package:wallique/widgets/tab_bar.dart';
@@ -108,7 +109,7 @@ class _HomeTabState extends State<HomeTab> {
             body: SafeArea(
               child: Column(children: <Widget>[
                 // navigation bar
-                Container(
+                Wave(depth: 0, child: Container(
                     padding: const EdgeInsets.only(left: 8, right: 10),
                     alignment: Alignment.centerLeft,
                     height: 70,
@@ -160,9 +161,9 @@ class _HomeTabState extends State<HomeTab> {
                         },
                       ),
                       const SizedBox(width: 10)
-                    ])),
+                    ]))),
                 // carousel effect
-                Stack(children: <Widget>[
+                Wave(depth: 0.5, child: Stack(children: <Widget>[
                   SizedBox(
                     height: h * 0.68,
                     child: db.allWallpapers.isEmpty
@@ -176,11 +177,11 @@ class _HomeTabState extends State<HomeTab> {
                                 _featured(db.allWallpapers[index], shift),
                           ),
                   ),
-                ]),
+                ])),
                 //dots indicator
                 db.allWallpapers.isEmpty
                     ? const SizedBox.shrink()
-                    : DotsIndicator(
+                    : Wave(depth: 1, child: DotsIndicator(
                         dotsCount: db.allWallpapers.length < 6
                             ? db.allWallpapers.length
                             : 6,
@@ -194,7 +195,7 @@ class _HomeTabState extends State<HomeTab> {
                           activeShape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(10.0)),
                         ),
-                      ),
+                      )),
                 const Spacer(),
                 const SizedBox(height: 96), // room for the floating tab bar
                 // bottom navigation bar
@@ -253,15 +254,17 @@ class _HomeScreenState extends State<HomeScreen> {
             // no sliding to another tab while the keyboard is up
             physics: MediaQuery.viewInsetsOf(context).bottom > 0
                 ? const NeverScrollableScrollPhysics()
-                : null,
+                : const BouncyPagePhysics(parent: BouncingScrollPhysics()),
             children: [
-              const _KeepAlive(child: HomeTab()),
-              const _KeepAlive(child: CategoryPage()),
-              const _KeepAlive(
-                  child: Padding(
-                      padding: EdgeInsets.only(bottom: 90),
-                      child: ExplorePage())),
-              _KeepAlive(child: FavouritePage(key: ValueKey(uid), uid: uid)),
+              for (final (i, page) in [
+                const HomeTab(),
+                const CategoryPage(),
+                const Padding(
+                    padding: EdgeInsets.only(bottom: 90),
+                    child: ExplorePage()),
+                FavouritePage(key: ValueKey(uid), uid: uid),
+              ].indexed)
+                WavyPage(controller: _pages, page: i, child: page),
             ],
           ),
           Positioned(
@@ -275,26 +278,11 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void _goTo(int index) => _pages.animateToPage(index,
-      duration: const Duration(milliseconds: 320), curve: Curves.easeOutCubic);
-}
-
-class _KeepAlive extends StatefulWidget {
-  final Widget child;
-  const _KeepAlive({required this.child});
-
-  @override
-  State<_KeepAlive> createState() => _KeepAliveState();
-}
-
-class _KeepAliveState extends State<_KeepAlive>
-    with AutomaticKeepAliveClientMixin {
-  @override
-  bool get wantKeepAlive => true;
-
-  @override
-  Widget build(BuildContext context) {
-    super.build(context);
-    return widget.child;
+  // Lands with a small bounce, which does not grow with the distance.
+  void _goTo(int index) {
+    final steps = ((_pages.page ?? 0) - index).abs();
+    _pages.animateToPage(index,
+        duration: const Duration(milliseconds: 550),
+        curve: Cubic(0.175, 0.885, 0.32, 1 + 0.275 / (steps < 1 ? 1 : steps)));
   }
 }

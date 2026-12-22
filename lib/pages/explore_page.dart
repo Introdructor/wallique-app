@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:wallique/bloc/data_bloc.dart';
 import 'package:wallique/models/wallpaper_model.dart';
 import 'package:wallique/pages/details_page.dart';
+import 'package:wallique/utils/motion.dart';
 import 'package:wallique/utils/picker.dart';
 import 'package:wallique/widgets/card_pager.dart';
 import 'package:wallique/widgets/glass.dart';
@@ -20,6 +21,20 @@ class ExplorePage extends StatefulWidget {
 
 class _ExplorePageState extends State<ExplorePage> {
   int _tab = 0;
+  final _pages = PageController();
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  void _show(int tab) {
+    setState(() => _tab = tab);
+    if (!_pages.hasClients) return;
+    _pages.animateToPage(tab,
+        duration: const Duration(milliseconds: 550), curve: Curves.easeOutBack);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -27,17 +42,32 @@ class _ExplorePageState extends State<ExplorePage> {
     return Scaffold(
       body: SafeArea(
         child: Column(children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(40, 12, 40, 8),
-            child: _Switcher(
-                selected: _tab, onSelect: (i) => setState(() => _tab = i)),
+          Wave(
+            depth: 0.1,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(40, 12, 40, 8),
+              child: _Switcher(selected: _tab, onSelect: _show),
+            ),
           ),
           Expanded(
             child: all.isEmpty
                 ? const Center(child: CircularProgressIndicator())
-                : IndexedStack(
-                    index: _tab,
-                    children: [_DailyPicks(all), _Shuffle(all)],
+                : Wave(
+                    depth: 0.7,
+                    // the switch turns these pages; swipes move the cards
+                    child: PageView(
+                      controller: _pages,
+                      physics: const NeverScrollableScrollPhysics(
+                          parent: BouncingScrollPhysics()),
+                      children: [
+                        WavyPage(
+                            controller: _pages,
+                            page: 0,
+                            child: _DailyPicks(all)),
+                        WavyPage(
+                            controller: _pages, page: 1, child: _Shuffle(all)),
+                      ],
+                    ),
                   ),
           ),
         ]),
@@ -132,10 +162,13 @@ class _DeckState extends State<_Deck> {
           ),
         ),
       ),
-      Text(picks.isEmpty ? '' : '${_page + 1} of ${picks.length}',
-          style: TextStyle(
-              fontSize: 12,
-              color: Theme.of(context).colorScheme.onSurfaceVariant)),
+      Wave(
+        depth: 0.8,
+        child: Text(picks.isEmpty ? '' : '${_page + 1} of ${picks.length}',
+            style: TextStyle(
+                fontSize: 12,
+                color: Theme.of(context).colorScheme.onSurfaceVariant)),
+      ),
       const SizedBox(height: 8),
     ]);
   }
@@ -244,7 +277,7 @@ class _ShuffleState extends State<_Shuffle> {
       ),
       Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Glass(
+        child: Wave(depth: 0.4, child: Bouncy(child: Glass(
           radius: BorderRadius.circular(26),
           child: TextButton.icon(
             style: TextButton.styleFrom(
@@ -259,7 +292,7 @@ class _ShuffleState extends State<_Shuffle> {
                 : const Icon(Icons.shuffle, size: 18),
             label: Text(_waiting ? 'Wait…' : 'Shuffle'),
           ),
-        ),
+        ))),
       ),
     ]);
   }

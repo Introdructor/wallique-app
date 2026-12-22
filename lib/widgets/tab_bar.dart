@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:wallique/utils/motion.dart';
 import 'package:wallique/widgets/sliding_segments.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:wallique/widgets/glass.dart';
@@ -75,12 +76,14 @@ class _FloatingTabBarState extends State<FloatingTabBar> {
                       controller.position.haveDimensions
                   ? controller.page ?? 0
                   : 0.0;
-              return Stack(children: [
+              final stretch = stretchAt(page);
+              return Stack(clipBehavior: Clip.none, children: [
                 Align(
                   alignment: Alignment(page / 1.5 - 1, 0),
                   child: FractionallySizedBox(
-                    widthFactor: 0.25,
-                    heightFactor: 1,
+                    // stretches like liquid on the way
+                    widthFactor: 0.25 * (1 + 0.10 * stretch),
+                    heightFactor: 1 - 0.10 * stretch,
                     child: GlassBubble(radius: 28, pressed: _drag != null),
                   ),
                 ),
