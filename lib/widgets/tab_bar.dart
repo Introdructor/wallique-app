@@ -41,14 +41,14 @@ class FloatingTabBar extends StatelessWidget {
                     heightFactor: 1,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.14),
+                        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.12),
                         borderRadius: BorderRadius.circular(28),
                       ),
                     ),
                   ),
                 ),
                 Row(children: [
-                  for (var i = 0; i < _tabs.length; i++) _item(i, page),
+                  for (var i = 0; i < _tabs.length; i++) _item(context, i, page),
                 ]),
               ]);
             },
@@ -58,9 +58,10 @@ class FloatingTabBar extends StatelessWidget {
     );
   }
 
-  Widget _item(int i, double page) {
+  Widget _item(BuildContext context, int i, double page) {
     final selected = (1 - (page - i).abs()).clamp(0.0, 1.0).toDouble();
-    final color = Color.lerp(Colors.white60, const Color(0xfff80759), selected)!;
+    final color = Color.lerp(Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+        Theme.of(context).colorScheme.primary, selected)!;
     return Expanded(
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,

@@ -80,7 +80,6 @@ class _HomeTabState extends State<HomeTab> {
         ? const NoInternetPage()
         : Scaffold(
             key: _scaffoldKey,
-            backgroundColor: const Color(0xFF000000),
             drawer: DrawerWidget(ctx: context),
             drawerScrimColor: Colors.black26,
             body: SafeArea(
@@ -96,7 +95,7 @@ class _HomeTabState extends State<HomeTab> {
                             _scaffoldKey.currentState!.openDrawer();
                           },
                           icon: const Icon(FontAwesomeIcons.stream,
-                              size: 20, color: Colors.white)),
+                              size: 20)),
                       const SizedBox(width: 8),
                       Shimmer.fromColors(
                           child: Text(Config().appName,
@@ -311,7 +310,6 @@ class _HomeScreenState extends State<HomeScreen> {
         }
       },
       child: Scaffold(
-        backgroundColor: Colors.black,
         body: Stack(children: [
           PageView(
             controller: _pages,

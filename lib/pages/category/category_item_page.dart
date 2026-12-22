@@ -75,12 +75,10 @@ class _CategoryItemPageState extends State<CategoryItemPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Color(0xFF000000),
       appBar: AppBar(
         centerTitle: false,
         title: Text(
           widget.title!,
-          style: const TextStyle(color: Colors.white),
         ),
       ),
       body: Column(

@@ -17,10 +17,9 @@ class _CategoryPageState extends State<CategoryPage> {
     final databloc = context.watch<DataBloc>();
 
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
       appBar: AppBar(
         centerTitle: true,
-        title: const Text("Categories", style: TextStyle(color: Colors.white)),
+        title: const Text("Categories"),
       ),
       body: databloc.categories.isEmpty
           ? const Center(child: CircularProgressIndicator())

@@ -8,22 +8,31 @@ class Glass extends StatelessWidget {
 
   final bool border;
 
+  /// Keep a light-on-dark look, for surfaces that sit on a photo.
+  final bool onPhoto;
+
   const Glass(
-      {Key? key, required this.child, required this.radius, this.border = true})
+      {Key? key,
+      required this.child,
+      required this.radius,
+      this.border = true,
+      this.onPhoto = false})
       : super(key: key);
 
   @override
   Widget build(BuildContext context) {
+    final tint =
+        onPhoto ? Colors.white : Theme.of(context).colorScheme.onSurface;
     return ClipRRect(
       borderRadius: radius,
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(border ? 0.10 : 0.06),
+            color: tint.withOpacity(border ? 0.10 : 0.06),
             borderRadius: radius,
             border: border
-                ? Border.all(color: Colors.white.withOpacity(0.22))
+                ? Border.all(color: tint.withOpacity(0.18))
                 : null,
           ),
           child: child,
