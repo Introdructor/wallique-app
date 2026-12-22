@@ -11,7 +11,7 @@ class InternetBloc extends ChangeNotifier {
 
   Future checkInternet() async {
     var result = await (Connectivity().checkConnectivity());
-    if (result == ConnectivityResult.none) {
+    if (result.contains(ConnectivityResult.none)) {
       _hasInternet = false;
     } else {
       _hasInternet = true;
