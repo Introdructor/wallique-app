@@ -1,20 +1,18 @@
 import 'dart:io';
-import 'dart:typed_data';
+import 'package:gal/gal.dart';
+import 'package:wallique/utils/wallpaper_setter.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cool_alert/cool_alert.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:image_gallery_saver/image_gallery_saver.dart';
-import 'package:permission_handler/permission_handler.dart';
 
 import 'package:provider/provider.dart';
 
 import 'package:sliding_up_panel/sliding_up_panel.dart';
 import 'package:wallique/bloc/ads_bloc.dart';
 import 'package:wallique/bloc/data_bloc.dart';
-import 'package:wallpaper/wallpaper.dart';
 import 'package:wallique/bloc/internet_bloc.dart';
 import 'package:wallique/bloc/sign_in_bloc.dart';
 import 'package:wallique/bloc/user_bloc.dart';
@@ -284,7 +282,7 @@ class _DetailsPageState extends State<DetailsPage> {
                         ),
                       ),
                       onTap: () {
-                        handleStoragePermission();
+                        handleDownload();
                       },
                     ),
                     const SizedBox(height: 10),
@@ -330,7 +328,7 @@ class _DetailsPageState extends State<DetailsPage> {
             altProgress = "iOS is not supported";
           })
         : progressString =
-            Wallpaper.imageDownloadProgress(widget.wallpaper!.url);
+            WallpaperSetter.imageDownloadProgress(widget.wallpaper!.url);
     // progress string
     progressString.listen((event) {
       setState(() {
@@ -338,11 +336,8 @@ class _DetailsPageState extends State<DetailsPage> {
         altProgress = "Setting Your Lock Screen\nProgress: $event";
       });
     }, onDone: () async {
-      openCompleteDialog("Lock Screen Set Successfully");
-      altProgress = await Wallpaper.lockScreen(
-        width: MediaQuery.of(context).size.width,
-        height: MediaQuery.of(context).size.height,
-      );
+      altProgress = await WallpaperSetter.lockScreen();
+      if (altProgress == 'Wallpaper set') openCompleteDialog(altProgress);
       setState(() {
         downloading = false;
         altProgress = altProgress;
@@ -363,7 +358,7 @@ class _DetailsPageState extends State<DetailsPage> {
             altProgress = "iOS is not supported";
           })
         : progressString =
-            Wallpaper.imageDownloadProgress(widget.wallpaper!.url);
+            WallpaperSetter.imageDownloadProgress(widget.wallpaper!.url);
     // progress string
     progressString.listen((event) {
       setState(() {
@@ -371,16 +366,12 @@ class _DetailsPageState extends State<DetailsPage> {
         altProgress = "Setting Your Home Screen\nProgress: $event";
       });
     }, onDone: () async {
-      altProgress = await Wallpaper.homeScreen(
-        width: MediaQuery.of(context).size.width,
-        height: MediaQuery.of(context).size.height * 0.80,
-      );
+      altProgress = await WallpaperSetter.homeScreen();
+      if (altProgress == 'Wallpaper set') openCompleteDialog(altProgress);
       setState(() {
         downloading = false;
         altProgress = altProgress;
       });
-
-      openCompleteDialog("Home Screen Set Successfully");
     }, onError: (error) {
       setState(() {
         downloading = false;
@@ -397,7 +388,7 @@ class _DetailsPageState extends State<DetailsPage> {
             altProgress = "iOS is not supported";
           })
         : progressString =
-            Wallpaper.imageDownloadProgress(widget.wallpaper!.url);
+            WallpaperSetter.imageDownloadProgress(widget.wallpaper!.url);
     // progress string
     progressString.listen((event) {
       setState(() {
@@ -405,16 +396,13 @@ class _DetailsPageState extends State<DetailsPage> {
         altProgress = "Setting Your Both Home & Lock Screen\nProgress: $event";
       });
     }, onDone: () async {
-      altProgress = await Wallpaper.bothScreen(
-        width: MediaQuery.of(context).size.width,
-        height: MediaQuery.of(context).size.height * 0.80,
-      );
+      altProgress = await WallpaperSetter.bothScreen();
+      if (altProgress == 'Wallpaper set') openCompleteDialog(altProgress);
 
       setState(() {
         downloading = false;
         altProgress = altProgress;
       });
-      openCompleteDialog("Home & Lock Screen Set Successfully");
     }, onError: (error) {
       setState(() {
         downloading = false;
@@ -568,80 +556,30 @@ class _DetailsPageState extends State<DetailsPage> {
     }
   }
 
-  //handling the storage permission
-  handleStoragePermission() async {
-    await Permission.manageExternalStorage.request().then((value) async {
-      if (await Permission.manageExternalStorage.status == PermissionStatus.granted) {
-        await handleDownload();
-      } else if (await Permission.manageExternalStorage.status == PermissionStatus.denied) {
-        CoolAlert.show(
-          context: context,
-          type: CoolAlertType.error,
-          text: "Permission Denied",
-          confirmBtnColor: Colors.red,
-          confirmBtnText: "OK",
-          title: "Error",
-          borderRadius: 20,
-          backgroundColor: Colors.white,
-        );
-      } else if (await Permission.manageExternalStorage.status ==
-          PermissionStatus.permanentlyDenied) {
-        askOpenSettingDialog();
-      }
-    });
-  }
-
-  // handling the download
-  askOpenSettingDialog() {
-    showDialog(
-        context: context,
-        builder: (BuildContext context) {
-          return AlertDialog(
-              title: const Text("Grant Storage Permission to Download"),
-              content: const Text(
-                  "You need to allow storage permission to download any wallpaper to this device."),
-              contentTextStyle:
-                  const TextStyle(fontSize: 13, fontWeight: FontWeight.w400),
-              actions: [
-                TextButton(
-                    child: const Text("Open Settings"),
-                    onPressed: () async {
-                      Navigator.pop(context);
-                      await openAppSettings();
-                    }),
-                TextButton(
-                    child: const Text("Close"),
-                    onPressed: () {
-                      Navigator.pop(context);
-                    }),
-              ]);
-        });
-  }
-
-  // handling the settings open dialog
+  // download to the gallery
   handleDownload() async {
     final ib = context.read<InternetBloc>();
     await ib.checkInternet();
-    if (ib.hasInternet == true) {
-      var response = await Dio()
-          .get(widget.wallpaper!.url,
-              options: Options(responseType: ResponseType.bytes))
-          .whenComplete(() {
-        Future.delayed(const Duration(milliseconds: 200));
-        openCompleteDialog("Wallpaper Saved To Gallery");
-      });
-      final result = await ImageGallerySaver.saveImage(
-          Uint8List.fromList(response.data),
-          quality: 100,
+    if (!ib.hasInternet) {
+      setState(() => altProgress = "Check your Internet Connection!");
+      return;
+    }
+    try {
+      // Only Android 9 and older show a permission prompt here.
+      if (!await Gal.hasAccess() && !await Gal.requestAccess()) {
+        if (mounted) setState(() => altProgress = "Permission Denied");
+        return;
+      }
+      final response = await Dio().get<List<int>>(widget.wallpaper!.url,
+          options: Options(responseType: ResponseType.bytes));
+      await Gal.putImageBytes(Uint8List.fromList(response.data!),
           name:
-              "${Config().appName}-${widget.wallpaper!.collections}-${widget.wallpaper!.author}-${widget.wallpaper!.name}}");
-      setState(() {
-        altProgress = "Download Complete\nCheck Your Gallery!!";
-      });
-    } else {
-      setState(() {
-        altProgress = "Check your Internet Connection!";
-      });
+              "${Config().appName}-${widget.wallpaper!.collections}-${widget.wallpaper!.author}-${widget.wallpaper!.name}");
+      if (!mounted) return;
+      setState(() => altProgress = "Download Complete\nCheck Your Gallery!!");
+      openCompleteDialog("Wallpaper Saved To Gallery");
+    } catch (e) {
+      if (mounted) setState(() => altProgress = "Download Failed");
     }
   }
 }

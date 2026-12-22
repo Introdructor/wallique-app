@@ -3,7 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_sign_in/google_sign_in.dart';
-import 'package:launch_review/launch_review.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:provider/provider.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:wallique/bloc/sign_in_bloc.dart';
@@ -45,10 +45,10 @@ class _DrawerWidgetState extends State<DrawerWidget> {
 
   // rate and review
   void handleRating() {
-    LaunchReview.launch(
-        androidAppId: Config().packageName,
-        iOSAppId: Config().iOSAppId,
-        writeReview: true);
+    launchUrl(
+        Uri.parse(
+            'https://play.google.com/store/apps/details?id=${Config().packageName}'),
+        mode: LaunchMode.externalApplication);
   }
 
   // aboutApp
