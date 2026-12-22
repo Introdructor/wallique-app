@@ -16,5 +16,5 @@ void nextScreenPopUp(context, page) {
 }
 
 void nextScreeniOSStyle(context, page) {
-  Navigator.push(context, CupertinoPageRoute(builder: (context) => page));
+  Navigator.push(context, MaterialPageRoute(builder: (context) => page));
 }

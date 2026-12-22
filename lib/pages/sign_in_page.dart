@@ -95,7 +95,6 @@ class _SignInPageState extends State<SignInPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Color(0xFF000000),
       appBar: AppBar(automaticallyImplyLeading: true, actions: [
         widget.closeDialogOption == null || widget.closeDialogOption == false
             ? TextButton(
@@ -129,7 +128,7 @@ class _SignInPageState extends State<SignInPage> {
                     const SizedBox(height: 8),
                     Text(
                         "Explore free wallpapers for your phone and set them to your HomeScreen or LockScreen with just one click.",
-                        style: TextStyle(fontSize: 15, color: Colors.grey[200]))
+                        style: const TextStyle(fontSize: 15))
                   ],
                 ))),
             // glass Google button, pinned near the bottom
@@ -145,17 +144,17 @@ class _SignInPageState extends State<SignInPage> {
                   successColor: Colors.green,
                   elevation: 0,
                   borderRadius: 28,
-                  child: const Row(
+                  child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(FontAwesomeIcons.google,
-                          size: 20, color: Colors.white),
+                          size: 20, color: Theme.of(context).colorScheme.onSurface),
                       SizedBox(width: 14),
                       Text('Sign In with Google',
                           style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w600,
-                              color: Colors.white)),
+                              color: Theme.of(context).colorScheme.onSurface)),
                     ],
                   ),
                 ),

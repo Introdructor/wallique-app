@@ -149,6 +149,7 @@ class _DetailsPageState extends State<DetailsPage> {
           right: 20,
           child: GestureDetector(
             child: Glass(
+              onPhoto: true,
               radius: BorderRadius.circular(22),
               child: SizedBox(height: 44, width: 44, child: _buildLoveIcons(sb.uid)),
             ),
@@ -162,6 +163,7 @@ class _DetailsPageState extends State<DetailsPage> {
           left: 20,
           child: GestureDetector(
             child: Glass(
+              onPhoto: true,
               radius: BorderRadius.circular(22),
               child: SizedBox(height: 44, width: 44, child: const Icon(Icons.close, size: 24, color: Colors.white)),
             ),

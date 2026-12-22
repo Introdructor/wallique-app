@@ -41,9 +41,9 @@ class _ExplorePageState extends State<ExplorePage>
                 ),
                 Tab(child: Text("Latest"), icon: Icon(Icons.star))
               ],
-              labelColor: Colors.white,
-              indicatorColor: Colors.white,
-              unselectedLabelColor: Colors.grey[600],
+              labelColor: Theme.of(context).colorScheme.onSurface,
+              indicatorColor: Theme.of(context).colorScheme.onSurface,
+              unselectedLabelColor: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
             ),
           ),
         ),

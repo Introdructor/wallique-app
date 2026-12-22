@@ -1,6 +1,8 @@
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:wallique/main.dart';
+import 'package:wallique/theme.dart';
 import 'package:wallique/widgets/glass.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -132,9 +134,19 @@ class _DrawerWidgetState extends State<DrawerWidget> {
                   );
                 },
                 separatorBuilder: (BuildContext context, int index) {
-                  return const Divider(color: Colors.white12);
+                  return const Divider();
                 },
               )),
+
+              ListTile(
+                leading: const Icon(Icons.palette_outlined, color: Colors.grey),
+                title: const Text('Appearance'),
+                onTap: () {
+                  final root = Navigator.of(context).context;
+                  Navigator.pop(context);
+                  showAppearanceSheet(root, themeController);
+                },
+              ),
 
               // the logout button
               Column(children: [
@@ -142,7 +154,7 @@ class _DrawerWidgetState extends State<DrawerWidget> {
                     ? Container()
                     : Column(
                         children: [
-                          const Divider(color: Colors.white12),
+                          const Divider(),
                           GestureDetector(
                               child: const SizedBox(
                                 height: 45,
