@@ -96,8 +96,8 @@ class _SimilarSheetState extends State<_SimilarSheet> {
       child: Builder(
         builder: (context) => Stack(children: [
           AnimatedPositioned(
-            duration: Duration(milliseconds: _holding ? 0 : 420),
-            curve: Curves.easeOutBack,
+            duration: Duration(milliseconds: _holding ? 0 : 460),
+            curve: Springs.over,
             left: 10,
             right: 10,
             height: media.size.height * 0.79 + _below,
@@ -200,7 +200,8 @@ class _SimilarSheetState extends State<_SimilarSheet> {
             setState(() => _by = by);
           },
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
+            duration: const Duration(milliseconds: 260),
+            curve: Curves.easeOutCubic,
             height: 36,
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 4),

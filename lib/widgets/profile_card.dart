@@ -24,7 +24,9 @@ Future<void> showProfileCard(BuildContext page) {
       // The theme's own outline would show behind the glass one.
       shape: const RoundedRectangleBorder(),
       insetPadding: const EdgeInsets.symmetric(horizontal: 30, vertical: 24),
-      child: RichGlass(child: Glide(child: _ProfileCard(page))),
+      child: Arrive(
+          from: 0.92,
+          child: RichGlass(child: Glide(child: _ProfileCard(page)))),
     ),
   );
 }

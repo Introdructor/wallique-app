@@ -34,7 +34,7 @@ class _ExplorePageState extends State<ExplorePage> {
     setState(() => _tab = tab);
     if (!_pages.hasClients) return;
     _pages.animateToPage(tab,
-        duration: const Duration(milliseconds: 550), curve: Curves.easeOutBack);
+        duration: const Duration(milliseconds: 520), curve: Springs.over);
   }
 
   @override
@@ -269,7 +269,9 @@ class _ShuffleState extends State<_Shuffle> {
     return Column(children: [
       Expanded(
         child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 350),
+          duration: const Duration(milliseconds: 360),
+          reverseDuration: const Duration(milliseconds: 120),
+          transitionBuilder: bounceIn,
           // a new key starts each shuffle at the first card
           child: _Deck(_picks, key: ValueKey(_round)),
         ),

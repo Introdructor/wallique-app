@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:wallique/utils/haptics.dart';
@@ -17,7 +19,13 @@ Future<List<String>?> pickCategories(
     elevation: 0,
     barrierColor: Colors.black38,
     builder: (_) => FractionallySizedBox(
-        heightFactor: 0.84, child: _Picker(chosen)),
+        heightFactor: 0.84,
+        // it slides up by itself already
+        child: Arrive(
+            from: 0.94,
+            rise: 0,
+            alignment: Alignment.bottomCenter,
+            child: _Picker(chosen))),
   );
 }
 
@@ -188,10 +196,10 @@ class _PickerState extends State<_Picker> {
                 Positioned(
                   right: -3,
                   bottom: -3,
-                  child: AnimatedScale(
-                    scale: on ? 1 : 0,
-                    duration: Duration(milliseconds: on ? 450 : 140),
-                    curve: on ? Curves.elasticOut : Curves.easeIn,
+                  child: SpringTo(
+                    value: on ? 1 : 0,
+                    builder: (_, size, tick) =>
+                        Transform.scale(scale: max(0, size), child: tick),
                     child: Container(
                       width: 26,
                       height: 26,

@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:wallique/utils/cached_network_image.dart';
+import 'package:wallique/utils/motion.dart';
 import 'package:wallique/widgets/glass_button.dart';
 import 'package:wallique/widgets/rich_glass.dart';
 
@@ -28,7 +29,7 @@ Future<void> showDoneDialog(
       // The theme's own outline would show behind the glass one.
       shape: const RoundedRectangleBorder(),
       insetPadding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
-      child: _GlassCard(
+      child: Arrive(from: 0.92, child: _GlassCard(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(22, 26, 22, 20),
           child: Column(
@@ -55,7 +56,7 @@ Future<void> showDoneDialog(
             ],
           ),
         ),
-      ),
+      )),
     ),
   );
 }

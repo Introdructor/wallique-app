@@ -346,7 +346,9 @@ class _AutoWallpaperPageState extends State<AutoWallpaperPage>
         width: big ? 94 : 76,
         height: big ? 188 : 152,
         child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 450),
+          duration: const Duration(milliseconds: 360),
+          reverseDuration: const Duration(milliseconds: 120),
+          transitionBuilder: bounceIn,
           child: wall == null
               // nothing changed yet, so this is the user's own wallpaper
               ? GlassGroup(

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -309,6 +310,67 @@ class Fold extends StatelessWidget {
           transitionBuilder: bounceIn,
           layoutBuilder: (now, _) => now ?? const SizedBox(),
           child: child ?? const SizedBox(width: double.infinity),
+        ),
+      );
+}
+
+/// Springs into place when it is first shown, [delay] after that. With [on]
+/// false it is simply there.
+class Arrive extends StatefulWidget {
+  final Duration delay;
+  final bool on;
+  final double from; // size to start with
+  final double rise; // how far below it starts
+  final Alignment alignment;
+  final Widget child;
+  const Arrive(
+      {super.key,
+      required this.child,
+      this.delay = Duration.zero,
+      this.on = true,
+      this.from = 0.88,
+      this.rise = 26,
+      this.alignment = Alignment.center});
+
+  @override
+  State<Arrive> createState() => _ArriveState();
+}
+
+class _ArriveState extends State<Arrive> with SingleTickerProviderStateMixin {
+  late final _at = AnimationController.unbounded(
+      vsync: this, value: widget.on ? 0 : 1);
+  Timer? _wait;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.on) _wait = Timer(widget.delay, _go);
+  }
+
+  void _go() {
+    if (!mounted) return;
+    _still(context)
+        ? _at.value = 1
+        : _at.animateWith(SpringSimulation(Springs.slide, 0, 1, 0));
+  }
+
+  @override
+  void dispose() {
+    _wait?.cancel();
+    _at.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _at,
+        child: widget.child,
+        builder: (_, child) => Transform.translate(
+          offset: Offset(0, (1 - _at.value) * widget.rise),
+          child: Transform.scale(
+              alignment: widget.alignment,
+              scale: widget.from + (1 - widget.from) * _at.value,
+              child: child),
         ),
       );
 }

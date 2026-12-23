@@ -327,8 +327,8 @@ class _DetailsPageState extends State<DetailsPage> {
   List<Widget> _editControls() {
     Widget slideIn(double from, Widget child) => TweenAnimationBuilder<double>(
           tween: Tween(begin: from, end: 0),
-          duration: const Duration(milliseconds: 360),
-          curve: Curves.easeOutBack,
+          duration: const Duration(milliseconds: 460),
+          curve: Springs.over,
           builder: (_, y, child) =>
               FractionalTranslation(translation: Offset(0, y), child: child),
           child: child,
@@ -487,12 +487,15 @@ class _DetailsPageState extends State<DetailsPage> {
   void _openSimilar() => showSimilar(context, widget.wallpaper!);
 
   // Slides the controls away so the whole wallpaper can be seen.
-  Widget _hideable(Offset away, Widget child) => AnimatedSlide(
-        offset: _landed && _showControls && !_editing ? Offset.zero : away,
-        duration: const Duration(milliseconds: 280),
-        curve: Curves.easeOutCubic,
-        child: child,
-      );
+  Widget _hideable(Offset away, Widget child) {
+    final here = _landed && _showControls && !_editing;
+    return AnimatedSlide(
+      offset: here ? Offset.zero : away,
+      duration: Duration(milliseconds: here ? 460 : 300),
+      curve: here ? Springs.over : Curves.easeInOutCubic,
+      child: child,
+    );
+  }
 
   Widget? _picture;
   int _pictureHeight = 0;
@@ -642,7 +645,8 @@ class _DetailsPageState extends State<DetailsPage> {
           ]),
         ),
         AnimatedSize(
-          duration: const Duration(milliseconds: 200),
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.fastOutSlowIn,
           alignment: Alignment.topCenter,
           child: altProgress.isEmpty
               ? const SizedBox(width: double.infinity)

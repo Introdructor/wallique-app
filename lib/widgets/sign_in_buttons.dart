@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:wallique/utils/motion.dart';
 import 'package:wallique/widgets/glass.dart';
 
 /// Glass pill with a light, even tint of the theme colour.
@@ -86,7 +87,9 @@ class GoogleButton extends StatelessWidget {
             width: double.infinity,
             child: Center(
               child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 220), child: content),
+                  duration: const Duration(milliseconds: 260),
+                  transitionBuilder: bounceIn,
+                  child: content),
             ),
           ),
         ),
