@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="store/icon-512.png" width="120" alt="Wallique icon">
+<img src="store/icon-rounded.png" width="120" alt="Wallique icon">
 
 # Wallique
 
