@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:wallique/utils/cached_network_image.dart';
 import 'package:wallique/utils/soft_picture.dart';
 import 'package:wallique/widgets/card_pager.dart';
 
@@ -56,6 +57,7 @@ class _NamePillState extends State<NamePill> {
   }
 
   void _load() {
+    if (testPicture != null) return;
     final url = widget.imageUrl;
     _soft = SoftPicture.ready(url);
     if (_soft != null) return;

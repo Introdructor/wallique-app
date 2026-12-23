@@ -24,6 +24,14 @@ abstract class Springs {
   static final follow = SpringDescription.withDampingRatio(
       mass: 1, stiffness: 2200, ratio: 0.8);
 
+  /// Pages that open and close: quick, with a light bounce at the end.
+  static final page = SpringDescription.withDampingRatio(
+      mass: 1, stiffness: 270, ratio: 0.8);
+
+  /// The side menu: quick, and softly into its place.
+  static final panel = SpringDescription.withDampingRatio(
+      mass: 1, stiffness: 440, ratio: 1);
+
   /// Swelling towards a finger that glides past.
   static final glide = SpringDescription.withDampingRatio(
       mass: 1, stiffness: 520, ratio: 0.55);
@@ -147,6 +155,10 @@ class Bouncy extends StatefulWidget {
   const Bouncy(
       {Key? key, required this.child, this.pressed = 0.95, this.swipes = false})
       : super(key: key);
+
+  /// How large the one around [context] is drawn just now.
+  static double sizeOf(BuildContext context) =>
+      context.findAncestorStateOfType<_BouncyState>()?._size.value ?? 1;
 
   @override
   State<Bouncy> createState() => _BouncyState();

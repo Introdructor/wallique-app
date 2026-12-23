@@ -28,17 +28,15 @@ import 'package:wallique/utils/news.dart';
 import 'package:wallique/utils/resume.dart';
 import 'package:wallique/widgets/drawer_widget.dart';
 import 'package:wallique/widgets/glide.dart';
+import 'package:wallique/widgets/home_bar.dart';
 import 'package:wallique/widgets/name_pill.dart';
 import 'package:wallique/widgets/pull_to_refresh.dart';
 import 'package:wallique/widgets/search_view.dart';
+import 'package:wallique/widgets/side_panel.dart';
 import 'package:wallique/widgets/story_lines.dart';
-import 'package:wallique/widgets/tab_bar.dart';
 import 'package:wallique/widgets/wallique_name.dart';
 
 import 'package:wallique/widgets/shimmer_loading_widget.dart';
-
-/// Outer scaffold, so the menu opens above the floating tab bar.
-final homeScaffoldKey = GlobalKey<ScaffoldState>();
 
 class HomeTab extends StatefulWidget {
   /// Changes when Home is tapped while it is already open.
@@ -129,7 +127,7 @@ class _HomeTabState extends State<HomeTab> {
                       child: Glide(child: Row(children: <Widget>[
                         Bouncy(pressed: 0.88, child: IconButton(
                             onPressed: () {
-                              homeScaffoldKey.currentState!.openDrawer();
+                              SidePanel.of(context)?.open();
                             },
                             icon: const Icon(FontAwesomeIcons.stream,
                                 size: 20))),
@@ -184,6 +182,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final PageController _pages = PageController(initialPage: Resume.tab);
   final _homeAgain = ValueNotifier<int>(0);
+  final _menu = GlobalKey<SidePanelState>();
   int _jumps = 0; // taps still sliding to their tab
   late final _data = context.read<DataBloc>();
   late final _user = context.read<UserBloc>();
@@ -283,8 +282,9 @@ class _HomeScreenState extends State<HomeScreen> {
       // Back goes to the Home tab first, then leaves the app.
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
-        if (homeScaffoldKey.currentState?.isDrawerOpen ?? false) {
-          homeScaffoldKey.currentState!.closeDrawer();
+        final menu = _menu.currentState;
+        if (menu != null && menu.isOpen) {
+          menu.close();
           return;
         }
         if ((_pages.page ?? 0) > 2.5 && savedSearchOpen.value) {
@@ -298,11 +298,11 @@ class _HomeScreenState extends State<HomeScreen> {
         }
       },
       child: Scaffold(
-        key: homeScaffoldKey,
         resizeToAvoidBottomInset: false, // the tab bar stays under the keyboard
-        drawer: DrawerWidget(page: context),
-        drawerScrimColor: Colors.black54,
-        body: Stack(children: [
+        body: SidePanel(
+          key: _menu,
+          panel: DrawerWidget(page: context),
+          child: Stack(children: [
           PageView(
             controller: _pages,
             onPageChanged: (i) {
@@ -326,18 +326,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 WavyPage(controller: _pages, page: i, child: page),
             ],
           ),
-          Positioned(
-            left: 46,
-            right: 46,
-            bottom: MediaQuery.of(context).padding.bottom + 16,
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 320),
-                child: FloatingTabBar(controller: _pages, onTap: _goTo),
-              ),
-            ),
-          ),
-        ]),
+          HomeBar(pages: _pages, onTap: _goTo),
+        ])),
       ),
     );
   }

@@ -18,6 +18,7 @@ import 'package:wallique/widgets/glass_dialog.dart';
 import 'package:wallique/widgets/glide.dart';
 import 'package:wallique/widgets/profile_card.dart';
 import 'package:wallique/widgets/rich_glass.dart';
+import 'package:wallique/widgets/side_panel.dart';
 import 'package:wallique/widgets/sliding_segments.dart';
 import 'package:wallique/widgets/theme_reveal.dart';
 
@@ -42,13 +43,9 @@ class DrawerWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    void close() => Navigator.pop(context);
-    return Drawer(
-      width: 328,
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      shape: const RoundedRectangleBorder(),
-      clipBehavior: Clip.none, // the shadow reaches past the edge
+    void close() => SidePanel.of(context)?.close();
+    return Material(
+      type: MaterialType.transparency,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: close, // beside or below the card

@@ -93,19 +93,20 @@ class _DetailsPageState extends State<DetailsPage> {
     if (opening == null || (opening.isCompleted && !route!.offstage)) {
       _landed = true;
     } else {
-      _opening = opening..addStatusListener(_opened);
+      _opening = opening..addListener(_opened);
     }
   }
 
-  void _opened(AnimationStatus status) {
-    if (status != AnimationStatus.completed) return;
-    _opening?.removeStatusListener(_opened);
+  // as soon as it is there, without waiting for the last bit of the bounce
+  void _opened() {
+    if (_landed || (_opening?.value ?? 0) < 0.99) return;
+    if (ModalRoute.of(context)?.offstage ?? false) return;
     setState(() => _landed = true);
   }
 
   @override
   void dispose() {
-    _opening?.removeStatusListener(_opened);
+    _opening?.removeListener(_opened);
     Resume.left(widget.wallpaper!);
     super.dispose();
   }

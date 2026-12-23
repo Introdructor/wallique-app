@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wallique/bloc/data_bloc.dart';
-import 'package:wallique/pages/category/category_item_page.dart';
 import 'package:wallique/pages/no_data_page.dart';
 import 'package:wallique/utils/grow.dart';
 import 'package:wallique/utils/motion.dart';
@@ -117,19 +116,20 @@ class _SearchPageState extends State<SearchPage> {
                 mainAxisExtent: 104),
             delegate: SliverChildBuilderDelegate((context, i) {
               final name = db.categories[i]['name']!;
+              final walls = db.allWallpapers
+                  .where((w) => w.collections == name)
+                  .toList();
               return WavyRow(row: i ~/ 2, child: Bouncy(child: Builder(builder: (banner) => GestureDetector(
+                onTapDown: (_) => warmUp(banner, walls),
                 onTap: () {
                   // or the keyboard would pop up again on the way back
                   FocusScope.of(context).unfocus();
-                  growInto<void>(banner,
-                      CategoryItemPage(title: name, selectedCatagory: name));
+                  openCategory(banner, name, walls);
                 },
                 child: CategoryBanner(
                   imageUrl: db.categories[i]['thumbnail']!,
                   name: name,
-                  count: db.allWallpapers
-                      .where((w) => w.collections == name)
-                      .length,
+                  count: walls.length,
                 ),
               ))));
             }, childCount: db.categories.length),

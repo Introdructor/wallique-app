@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:wallique/bloc/data_bloc.dart';
-import 'package:wallique/pages/category/category_item_page.dart';
 import 'package:wallique/utils/grow.dart';
 import 'package:wallique/utils/motion.dart';
 import 'package:wallique/widgets/category_banner.dart';
@@ -35,14 +34,15 @@ class CategoryPage extends StatelessWidget {
 
   Widget _banner(DataBloc db, int i) {
     final name = db.categories[i]['name']!;
+    final walls = db.allWallpapers.where((w) => w.collections == name).toList();
     return Builder(
       builder: (banner) => GestureDetector(
-        onTap: () => growInto<void>(
-            banner, CategoryItemPage(title: name, selectedCatagory: name)),
+        onTapDown: (_) => warmUp(banner, walls),
+        onTap: () => openCategory(banner, name, walls),
         child: CategoryBanner(
           imageUrl: db.categories[i]['thumbnail']!,
           name: name,
-          count: db.allWallpapers.where((w) => w.collections == name).length,
+          count: walls.length,
         ),
       ),
     );

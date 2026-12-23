@@ -3,8 +3,21 @@ import 'package:flutter/material.dart';
 import 'package:wallique/widgets/shimmer_loading_widget.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 
+/// Replaces pictures from the internet in tests.
+Widget Function(String url)? testPicture;
+
+/// The small picture at [url], in the one size that all cards use, so that it
+/// is never decoded twice.
+ImageProvider thumbnail(String url) => ResizeImage(
+    CachedNetworkImageProvider(url, cacheManager: CustomCacheManager.instance),
+    width: 540);
+
 Widget cachedImage(imageUrl) {
+  if (testPicture != null) return testPicture!(imageUrl);
   return CachedNetworkImage(
+    // short, or the pictures of a page come long after the page itself
+    fadeInDuration: const Duration(milliseconds: 150),
+    fadeOutDuration: const Duration(milliseconds: 150),
     imageUrl: imageUrl,
     // some wallpapers have no small thumbnail; full size takes 46 MB each
     memCacheWidth: 540,

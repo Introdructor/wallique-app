@@ -6,6 +6,7 @@ import 'package:wallique/models/wallpaper_model.dart';
 import 'package:wallique/utils/grow.dart';
 import 'package:wallique/utils/motion.dart';
 import 'package:wallique/utils/staggered.dart';
+import 'package:wallique/utils/travel.dart';
 import 'package:wallique/widgets/wallpaper_card.dart';
 
 /// The one page behind every category, new ones included.
@@ -22,22 +23,28 @@ class CategoryItemPage extends StatelessWidget {
     final walls = db.allWallpapers
         .where((w) => w.collections == selectedCatagory)
         .toList();
+    final travel = Travel.of(context); // when it opened from its banner
     return Scaffold(
       appBar: AppBar(centerTitle: false, title: Text(title!)),
       body: JellyScroll(
         onRefresh: db.refresh,
-        builder: (controller) => MasonryGridView.count(
+        builder: (controller) {
+          travel?.scroll = controller;
+          return MasonryGridView.count(
           controller: controller,
           physics: JellyScroll.physics,
           crossAxisCount: 2,
-          mainAxisSpacing: 10,
-          crossAxisSpacing: 10,
+          mainAxisSpacing: Travel.gap,
+          crossAxisSpacing: Travel.gap,
           padding: EdgeInsets.fromLTRB(
-              15, 15, 15, MediaQuery.of(context).padding.bottom + 24),
+              Travel.side, Travel.side, Travel.side, MediaQuery.of(context).padding.bottom + 24),
           itemCount: walls.length,
-          itemBuilder: staggered((context, i) => WavyRow(
-              row: i ~/ 2, child: Bouncy(child: _card(walls[i])))),
-        ),
+          itemBuilder: staggered((context, i) => TravelCard(
+              index: i,
+              child: WavyRow(
+                  row: i ~/ 2, child: Bouncy(child: _card(walls[i]))))),
+          );
+        },
       ),
     );
   }
