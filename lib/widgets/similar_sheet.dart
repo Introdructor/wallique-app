@@ -103,28 +103,28 @@ class _SimilarSheetState extends State<_SimilarSheet> {
             height: media.size.height * 0.79 + _below,
             bottom: -_below - _pulled,
             child: RichGlass(
-                child: Column(children: [
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onVerticalDragStart: (_) =>
-                        setState(() => _holding = true),
-                    onVerticalDragUpdate: (d) => setState(() => _pulled =
-                        (_pulled + d.delta.dy).clamp(0.0, 600.0).toDouble()),
-                    onVerticalDragEnd: _letGo,
-                    child: _header(),
-                  ),
-                  _chips(),
-                  Expanded(
-                    child: walls.isEmpty
-                        ? _nothing()
-                        : WallpaperGrid(
-                            key: ValueKey(_by),
-                            walls: walls,
-                            tag: 'similar',
-                            side: 14,
-                            bottom: media.padding.bottom + _below + 20),
-                  ),
-                ]),
+              child: Column(children: [
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onVerticalDragStart: (_) =>
+                      setState(() => _holding = true),
+                  onVerticalDragUpdate: (d) => setState(() => _pulled =
+                      (_pulled + d.delta.dy).clamp(0.0, 600.0).toDouble()),
+                  onVerticalDragEnd: _letGo,
+                  child: _header(),
+                ),
+                _chips(),
+                Expanded(
+                  child: walls.isEmpty
+                      ? _nothing()
+                      : WallpaperGrid(
+                          key: ValueKey(_by),
+                          walls: walls,
+                          tag: 'similar',
+                          side: 14,
+                          bottom: media.padding.bottom + _below + 20),
+                ),
+              ]),
             ),
           ),
         ]),

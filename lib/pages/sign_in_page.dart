@@ -121,7 +121,7 @@ class _SignInPageState extends State<SignInPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Image(
-                      image: AssetImage(Config().splashIcon),
+                      image: AssetImage(Config().appIcon),
                       height: 80,
                       width: 80,
                     ),

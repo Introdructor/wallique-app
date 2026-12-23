@@ -62,15 +62,20 @@ object AutoWallpaper {
 
     @Synchronized
     fun save(context: Context, values: Map<String, Any?>) {
-        prefs(context).edit()
+        val p = prefs(context)
+        val queue = JSONArray(values["queue"] as List<*>).toString()
+        // with the same queue the place in it is known best here, as the
+        // wallpaper may have changed in the meantime
+        val pos = if (queue == p.getString("queue", null)) p.getInt("pos", 0) else values["pos"] as Int
+        p.edit()
             .putBoolean("on", values["on"] as Boolean)
             .putString("source", values["source"] as String)
             .putString("categories", JSONArray(values["categories"] as List<*>).toString())
             .putInt("hours", values["hours"] as Int)
             .putInt("which", values["which"] as Int)
             .putBoolean("wifi", values["wifi"] as Boolean)
-            .putString("queue", JSONArray(values["queue"] as List<*>).toString())
-            .putInt("pos", values["pos"] as Int)
+            .putString("queue", queue)
+            .putInt("pos", pos)
             .apply()
         if (values["restart"] == true) schedule(context)
     }
@@ -110,8 +115,7 @@ object AutoWallpaper {
      * Sets [file] on the home screen (1), the lock screen (2) or both (3).
      *
      * One call for both makes Android throw the separate lock screen wallpaper
-     * away, and phones such as Oppo's then start again with their own clock. So
-     * the two screens are always set one after the other.
+     * away, so the two screens are set one after the other.
      */
     fun put(context: Context, file: File, which: Int) {
         val manager = WallpaperManager.getInstance(context)

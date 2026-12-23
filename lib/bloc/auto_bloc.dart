@@ -28,6 +28,7 @@ class AutoBloc extends ChangeNotifier {
   String? _now;
   bool _strict = false; // this phone tends to stop apps in the background
   bool _tipHidden = false;
+  int _edits = 0; // an answer from before the last one is out of date
 
   Map<String, Wallpaper> _walls = {};
   Set<String> _saved = {};
@@ -52,7 +53,9 @@ class AutoBloc extends ChangeNotifier {
     try {
       final p = await SharedPreferences.getInstance();
       _tipHidden = p.getBool(_tipKey) ?? false;
-      _read(await _channel.invokeMapMethod<String, dynamic>('state'));
+      final edit = _edits;
+      final state = await _channel.invokeMapMethod<String, dynamic>('state');
+      if (edit == _edits) _read(state);
     } catch (e) {
       if (kDebugMode) print('Could not read auto wallpaper: $e');
     }
@@ -106,12 +109,12 @@ class AutoBloc extends ChangeNotifier {
     await reload(); // it may have moved on since the last look
     _walls = {for (final w in walls) w.url: w};
     _saved = saved;
-    if (await _refill()) await _save();
+    if (_refill()) await _save();
     notifyListeners();
   }
 
   /// Keeps the order of the queue, drops what is gone and mixes in the rest.
-  Future<bool> _refill({bool fresh = false}) async {
+  bool _refill({bool fresh = false}) {
     final pool = _pool();
     if (pool.isEmpty) return false; // keep the old queue going
     final random = Random();
@@ -135,8 +138,9 @@ class AutoBloc extends ChangeNotifier {
 
   Future<void> _save({bool restart = false}) async {
     if (!Platform.isAndroid) return;
+    final edit = ++_edits;
     try {
-      _read(await _channel.invokeMapMethod<String, dynamic>('save', {
+      final state = await _channel.invokeMapMethod<String, dynamic>('save', {
         'on': on,
         'source': source.name,
         'categories': categories,
@@ -146,7 +150,8 @@ class AutoBloc extends ChangeNotifier {
         'queue': _queue,
         'pos': _pos,
         'restart': restart,
-      }));
+      });
+      if (edit == _edits) _read(state);
     } catch (e) {
       if (kDebugMode) print('Could not save auto wallpaper: $e');
     }
@@ -166,7 +171,7 @@ class AutoBloc extends ChangeNotifier {
   Future<void> choose(AutoSource from, {List<String>? names}) async {
     source = from;
     if (names != null) categories = names;
-    await _refill(fresh: true);
+    _refill(fresh: true);
     notifyListeners();
     await _save();
   }

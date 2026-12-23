@@ -27,34 +27,33 @@ class WallpaperGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     return JellyScroll(
       builder: (controller) => MasonryGridView.count(
-      controller: controller,
-      physics: JellyScroll.physics,
-      crossAxisCount: 2,
-      mainAxisSpacing: 10,
-      crossAxisSpacing: 10,
-      padding: EdgeInsets.fromLTRB(side, 0, side, bottom),
-      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      itemCount: walls.length,
-      itemBuilder: staggered((context, i) {
-        final wall = walls[i];
-        return WavyRow(row: i ~/ 2, child: Bouncy(child: GestureDetector(
-          onTap: () {
-            FocusScope.of(context).unfocus();
-            onOpen?.call();
-            Navigator.push(
-                context,
-                MaterialPageRoute(
-                    builder: (_) => DetailsPage(wallpaper: wall)));
-          },
-          child: Stack(fit: StackFit.expand, children: [
-            Hero(tag: '$tag-${wall.url}', child: cachedImage(wall.thumbnail)),
-            NamePill(
-                imageUrl: wall.thumbnail,
-                name: wall.name,
-                size: PillSize.small),
-          ]),
-        )));
-      }),
-    ));
+        controller: controller,
+        physics: JellyScroll.physics,
+        crossAxisCount: 2,
+        mainAxisSpacing: 10,
+        crossAxisSpacing: 10,
+        padding: EdgeInsets.fromLTRB(side, 0, side, bottom),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        itemCount: walls.length,
+        itemBuilder: staggered((context, i) => WavyRow(
+            row: i ~/ 2, child: Bouncy(child: _card(context, walls[i])))),
+      ),
+    );
+  }
+
+  Widget _card(BuildContext context, Wallpaper wall) {
+    return GestureDetector(
+      onTap: () {
+        FocusScope.of(context).unfocus();
+        onOpen?.call();
+        Navigator.push(context,
+            MaterialPageRoute(builder: (_) => DetailsPage(wallpaper: wall)));
+      },
+      child: Stack(fit: StackFit.expand, children: [
+        Hero(tag: '$tag-${wall.url}', child: cachedImage(wall.thumbnail)),
+        NamePill(
+            imageUrl: wall.thumbnail, name: wall.name, size: PillSize.small),
+      ]),
+    );
   }
 }
