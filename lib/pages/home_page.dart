@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import 'package:provider/provider.dart';
@@ -12,7 +11,6 @@ import 'package:wallique/bloc/data_bloc.dart';
 import 'package:wallique/bloc/internet_bloc.dart';
 import 'package:wallique/bloc/sign_in_bloc.dart';
 import 'package:wallique/bloc/user_bloc.dart';
-import 'package:wallique/models/config_file.dart';
 import 'package:wallique/pages/category/category_page.dart';
 import 'package:wallique/pages/details_page.dart';
 import 'package:wallique/pages/explore_page.dart';
@@ -27,7 +25,6 @@ import 'package:wallique/utils/news.dart';
 import 'package:wallique/utils/resume.dart';
 import 'package:wallique/widgets/drawer_widget.dart';
 import 'package:wallique/widgets/name_pill.dart';
-import 'package:wallique/widgets/profile_card.dart';
 import 'package:wallique/widgets/search_view.dart';
 import 'package:wallique/widgets/story_lines.dart';
 import 'package:wallique/widgets/tab_bar.dart';
@@ -120,27 +117,6 @@ class _HomeTabState extends State<HomeTab> {
                               context,
                               MaterialPageRoute(
                                   builder: (_) => const SearchPage()))),
-                      const SizedBox(width: 12),
-                      GestureDetector(
-                        child: Container(
-                          height: 40,
-                          width: 40,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: Colors.grey[300],
-                            image: !context.watch<SignInBloc>().isSignedIn ||
-                                    context.watch<SignInBloc>().imageUrl == null
-                                ? DecorationImage(
-                                    image: AssetImage(Config().guestAvatar))
-                                : DecorationImage(
-                                    image: CachedNetworkImageProvider(
-                                        context.watch<SignInBloc>().imageUrl!)),
-                          ),
-                        ),
-                        onTap: () {
-                          showProfileCard(context);
-                        },
-                      ),
                       const SizedBox(width: 10)
                     ]))),
                 // the cards take all the height that is left
