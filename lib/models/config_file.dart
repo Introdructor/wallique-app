@@ -5,6 +5,6 @@ class Config {
 
   // name and version
   final String appName = "Wallique";
-  final String appVersion = "1.3.0";
+  final String appVersion = "1.3.1";
   final String packageName = 'dev.introdructor.wallique.app';
 }
