@@ -298,10 +298,15 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
           Positioned(
-            left: 16,
-            right: 16,
-            bottom: MediaQuery.of(context).padding.bottom + 14,
-            child: FloatingTabBar(controller: _pages, onTap: _goTo),
+            left: 46,
+            right: 46,
+            bottom: MediaQuery.of(context).padding.bottom + 16,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 320),
+                child: FloatingTabBar(controller: _pages, onTap: _goTo),
+              ),
+            ),
           ),
         ]),
       ),

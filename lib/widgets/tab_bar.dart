@@ -2,8 +2,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:wallique/utils/motion.dart';
 import 'package:wallique/widgets/sliding_segments.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:wallique/widgets/glass.dart';
+import 'package:wallique/widgets/tab_icon.dart';
 
 /// Glass tab bar whose highlight follows the pages as they slide.
 /// Dragging across it moves the pages along with the finger.
@@ -42,18 +42,18 @@ class _FloatingTabBarState extends State<FloatingTabBar> {
   }
 
   static const _tabs = [
-    (FontAwesomeIcons.home, 'Home'),
-    (FontAwesomeIcons.thLarge, 'Categories'),
-    (FontAwesomeIcons.solidCompass, 'Explore'),
-    (FontAwesomeIcons.solidHeart, 'Saved'),
+    (TabShape.home, 'Home'),
+    (TabShape.categories, 'Categories'),
+    (TabShape.explore, 'Explore'),
+    (TabShape.saved, 'Saved'),
   ];
 
   @override
   Widget build(BuildContext context) {
     return Glass(
-      radius: BorderRadius.circular(34),
+      radius: BorderRadius.circular(26),
       child: Padding(
-        padding: const EdgeInsets.all(5),
+        padding: const EdgeInsets.all(4),
         child: LayoutBuilder(
           builder: (context, box) => GestureDetector(
             onHorizontalDragStart: (d) {
@@ -68,7 +68,7 @@ class _FloatingTabBarState extends State<FloatingTabBar> {
             onHorizontalDragEnd: (_) => _release(),
             onHorizontalDragCancel: _release,
             child: SizedBox(
-          height: 56,
+          height: 44,
           child: AnimatedBuilder(
             animation: controller,
             builder: (context, _) {
@@ -84,7 +84,7 @@ class _FloatingTabBarState extends State<FloatingTabBar> {
                     // stretches like liquid on the way
                     widthFactor: 0.25 * (1 + 0.10 * stretch),
                     heightFactor: 1 - 0.10 * stretch,
-                    child: GlassBubble(radius: 28, pressed: _drag != null),
+                    child: GlassBubble(radius: 22, pressed: _drag != null),
                   ),
                 ),
                 Row(children: [
@@ -104,23 +104,26 @@ class _FloatingTabBarState extends State<FloatingTabBar> {
     final selected = (1 - (page - i).abs()).clamp(0.0, 1.0).toDouble();
     final color = Color.lerp(Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
         Theme.of(context).colorScheme.primary, selected)!;
+    // the bar has no words, so a long press or a screen reader gives the name
     return Expanded(
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => widget.onTap(i),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Transform.scale(
-                scale: 1 + 0.12 * selected,
-                child: Icon(_tabs[i].$1, size: 19, color: color)),
-            const SizedBox(height: 5),
-            Text(_tabs[i].$2,
-                maxLines: 1,
-                textScaler: TextScaler.noScaling,
-                style: TextStyle(
-                    color: color, fontSize: 11, fontWeight: FontWeight.w600)),
-          ],
+      child: Tooltip(
+        message: _tabs[i].$2,
+        excludeFromSemantics: true,
+        child: Semantics(
+          button: true,
+          selected: selected > 0.5,
+          label: _tabs[i].$2,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => widget.onTap(i),
+            child: Center(
+              child: Transform.scale(
+                scale: 1 + 0.06 * selected,
+                child: TabIcon(
+                    shape: _tabs[i].$1, fill: selected, color: color),
+              ),
+            ),
+          ),
         ),
       ),
     );
