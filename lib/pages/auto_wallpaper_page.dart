@@ -255,7 +255,7 @@ class _AutoWallpaperPageState extends State<AutoWallpaperPage>
         ),
         const SizedBox(height: 14),
         Bouncy(
-          child: FilledButton.icon(
+          child: FilledButton(
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(50),
               shape: const StadiumBorder(),
@@ -265,17 +265,20 @@ class _AutoWallpaperPageState extends State<AutoWallpaperPage>
               side: BorderSide(color: scheme.onSurface.withOpacity(0.24)),
             ),
             onPressed: auto.changing ? null : () => _changeNow(auto),
-            icon: auto.changing
-                ? const SizedBox(
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              if (auto.changing) ...[
+                const SizedBox(
                     width: 17,
                     height: 17,
-                    child: CircularProgressIndicator(strokeWidth: 2))
-                : const AutoIcon(size: 22),
-            label: Text(auto.changing ? 'Changing…' : 'Change now',
-                style: const TextStyle(
-                    fontFamily: 'Poppins',
-                    fontSize: 14,
+                    child: CircularProgressIndicator(strokeWidth: 2)),
+                const SizedBox(width: 9),
+              ],
+              Text(auto.changing ? 'Changing…' : 'Change now',
+                  style: const TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 14,
                     fontWeight: FontWeight.w600)),
+            ]),
           ),
         ),
       ],
