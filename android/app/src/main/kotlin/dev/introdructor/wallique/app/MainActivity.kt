@@ -109,6 +109,22 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "wallique/share")
+            .setMethodCallHandler { call, result ->
+                val picture = call.argument<ByteArray>("picture")!!
+                val text = call.argument<String>("text")!!
+                thread {
+                    try {
+                        val menu = ShareCard.intent(applicationContext, picture, text)
+                        runOnUiThread {
+                            startActivity(menu)
+                            result.success(null)
+                        }
+                    } catch (e: Exception) {
+                        runOnUiThread { result.error("share", e.message, null) }
+                    }
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "wallique/wallpaper")
             .setMethodCallHandler { call, result ->
                 val path = call.argument<String>("path")!!

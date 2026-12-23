@@ -29,6 +29,7 @@ import 'package:wallique/models/wallpaper_model.dart' as WALL;
 import 'package:wallique/pages/no_internet_page.dart';
 import 'package:wallique/utils/cached_network_image.dart';
 import 'package:wallique/utils/resume.dart';
+import 'package:wallique/utils/share_card.dart';
 import 'package:wallique/utils/similar.dart';
 import 'package:wallique/widgets/similar_sheet.dart';
 
@@ -51,6 +52,7 @@ class _DetailsPageState extends State<DetailsPage> {
   final scaffoldKey = GlobalKey<ScaffoldState>();
   String altProgress = ''; // short status line, hidden when empty
   bool _busy = false; // a wallpaper is being applied or saved
+  bool _sharing = false; // the card is being drawn
   bool _showControls = true;
   PreviewMode _mode = PreviewMode.clean;
 
@@ -181,10 +183,23 @@ class _DetailsPageState extends State<DetailsPage> {
                       'Close',
                       const Icon(Icons.close, size: 24, color: Colors.white),
                       () => Navigator.pop(context)),
-                  _roundButton(
-                      'Favourite',
-                      _buildLoveIcons(context.read<SignInBloc>().uid),
-                      () => _loveIconPressed()),
+                  Row(children: [
+                    _roundButton(
+                        'Share',
+                        _sharing
+                            ? const Padding(
+                                padding: EdgeInsets.all(13),
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2, color: Colors.white))
+                            : const Icon(Icons.share_outlined,
+                                size: 21, color: Colors.white),
+                        _share),
+                    const SizedBox(width: 10),
+                    _roundButton(
+                        'Favourite',
+                        _buildLoveIcons(context.read<SignInBloc>().uid),
+                        () => _loveIconPressed()),
+                  ]),
                 ],
               ),
             ),
@@ -902,6 +917,21 @@ class _DetailsPageState extends State<DetailsPage> {
         context.watch<UserBloc>().localUrls.contains(widget.wallpaper!.url);
     return Icon(Icons.favorite,
         color: loved ? Colors.redAccent : Colors.white70);
+  }
+
+  Future<void> _share() async {
+    if (_sharing) return;
+    Buzz.tap();
+    setState(() => _sharing = true);
+    try {
+      await ShareCard.share(widget.wallpaper!);
+    } catch (e) {
+      if (kDebugMode) print('Could not share: $e');
+      Buzz.fail();
+      setState(() => altProgress = 'Could not share this wallpaper');
+    } finally {
+      setState(() => _sharing = false);
+    }
   }
 
   // pressing the loved icon
