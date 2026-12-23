@@ -151,6 +151,12 @@ class GrowRoute<T> extends PageRoute<T> {
 double _part(double t, double from, double to) =>
     ((t - from) / (to - from)).clamp(0.0, 1.0).toDouble();
 
+/// How round the corners are when a page has opened to [t]: rounder on the way,
+/// and square only once its edges have reached those of the screen. Any earlier
+/// and sharp corners would show inside the screen.
+double cornerAt(double t, double radius) =>
+    (radius + (42 - radius) * t) * (1 - _part(t, 0.985, 1));
+
 /// Only a shape, a clip and a move are drawn: nothing is faded as a whole,
 /// because that would draw the page twice in every frame.
 class _Growing extends StatelessWidget {
@@ -184,9 +190,7 @@ class _Growing extends StatelessWidget {
         final done = animation.isCompleted;
         final picture = done ? null : this.picture;
         final rect = done ? screen : Rect.lerp(from, screen, t)!;
-        // rounder on the way, and square again when it fills the screen
-        final round =
-            done ? 0.0 : (radius + (42 - radius) * t) * (1 - _part(t, 0.8, 1));
+        final round = done ? 0.0 : cornerAt(t, radius);
         // The page is under a veil of plain colour that lifts as it grows,
         // and below that the empty shape melts into the page behind.
         final shape = picture != null || done ? 1.0 : _part(t, 0, 0.12);

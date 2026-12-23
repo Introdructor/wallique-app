@@ -229,6 +229,15 @@ void main() {
     expect(tester.getRect(card), place);
   });
 
+  test('corners stay round until a page fills the screen', () {
+    for (final radius in [20.0, 22.0]) {
+      for (var t = 0.0; t <= 0.985; t += 0.005) {
+        expect(cornerAt(t, radius), greaterThanOrEqualTo(radius));
+      }
+      expect(cornerAt(1, radius), 0);
+    }
+  });
+
   testWidgets('two quick taps open a page once, news opens above a page',
       (tester) async {
     late BuildContext home;

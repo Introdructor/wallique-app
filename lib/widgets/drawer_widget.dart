@@ -483,6 +483,7 @@ class _MenuRow extends StatelessWidget {
     final ink = dark ? color : Color.lerp(color, Colors.black, 0.45)!;
     final row = InkWell(
       onTap: onTap,
+      borderRadius: BorderRadius.circular(20), // it shrinks when pressed
       child: SizedBox(
         height: 56,
         child: Padding(
