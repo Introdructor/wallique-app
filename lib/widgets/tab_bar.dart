@@ -33,7 +33,7 @@ class _FloatingTabBarState extends State<FloatingTabBar>
   Drag? _drag;
   late final AnimationController _move; // the little move of the reached icon
   late final AnimationController _ring; // the glow that spreads from a tap
-  int _reached = 0;
+  late int _reached = controller.initialPage;
   int? _target; // tapped tab, so that those on the way stay quiet
   double _ringX = 0;
 
@@ -42,7 +42,7 @@ class _FloatingTabBarState extends State<FloatingTabBar>
   double get _page =>
       controller.hasClients && controller.position.haveDimensions
           ? controller.page ?? 0
-          : 0;
+          : controller.initialPage.toDouble();
 
   @override
   void initState() {

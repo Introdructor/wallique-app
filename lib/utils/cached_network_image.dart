@@ -6,6 +6,8 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 Widget cachedImage(imageUrl) {
   return CachedNetworkImage(
     imageUrl: imageUrl,
+    // some wallpapers have no small thumbnail; full size takes 46 MB each
+    memCacheWidth: 540,
     filterQuality: FilterQuality.none,
     imageBuilder: (context, imageProvider) => Container(
       decoration: BoxDecoration(

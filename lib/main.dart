@@ -11,6 +11,7 @@ import 'package:wallique/bloc/user_bloc.dart';
 import 'package:provider/provider.dart';
 import 'package:wallique/pages/splash_screen.dart';
 import 'package:wallique/utils/haptics.dart';
+import 'package:wallique/utils/resume.dart';
 import 'package:wallique/widgets/theme_reveal.dart';
 
 final themeController = ThemeController();
@@ -20,6 +21,7 @@ void main() async {
   await Firebase.initializeApp();
   await themeController.load();
   await Buzz.load();
+  await Resume.load();
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp])
       .then((value) => runApp(const MyApp()));
 }

@@ -23,6 +23,7 @@ import 'package:wallique/pages/favourite_page.dart';
 import 'package:wallique/pages/no_internet_page.dart';
 import 'package:wallique/pages/search_page.dart';
 import 'package:wallique/utils/motion.dart';
+import 'package:wallique/utils/resume.dart';
 import 'package:wallique/widgets/drawer_widget.dart';
 import 'package:wallique/widgets/profile_card.dart';
 import 'package:wallique/widgets/search_view.dart';
@@ -212,7 +213,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final PageController _pages = PageController();
+  final PageController _pages = PageController(initialPage: Resume.tab);
   int _jumps = 0; // taps still sliding to their tab
   late final _data = context.read<DataBloc>();
   late final _user = context.read<UserBloc>();
@@ -244,6 +245,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _data.removeListener(_feedAuto);
     _user.removeListener(_feedAuto);
     _pages.dispose();
+    Resume.tab = 0; // signing in again starts on Home
     super.dispose();
   }
 
@@ -277,7 +279,8 @@ class _HomeScreenState extends State<HomeScreen> {
         body: Stack(children: [
           PageView(
             controller: _pages,
-            onPageChanged: (_) {
+            onPageChanged: (i) {
+              Resume.tab = i;
               // a tap has already vibrated, also when it passes other tabs
               if (_jumps == 0) Buzz.tick();
             },

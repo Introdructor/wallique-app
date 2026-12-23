@@ -90,6 +90,7 @@ class ParallaxImage extends StatelessWidget {
             scale: 1.22,
             child: CachedNetworkImage(
               imageUrl: url,
+              memCacheWidth: 540,
               cacheManager: CustomCacheManager.instance,
               fit: BoxFit.cover,
               width: double.infinity,

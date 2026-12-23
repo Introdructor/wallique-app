@@ -4,6 +4,7 @@ import android.app.WallpaperManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Bundle
 import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -23,8 +24,21 @@ class MainActivity : FlutterActivity() {
 
     override fun shouldDestroyEngineWithHost() = false
 
+    // Android gives a saved state back only when it closed the app by itself.
+    private var closedBySystem = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        closedBySystem = savedInstanceState != null
+        super.onCreate(savedInstanceState)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "wallique/app")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "closedBySystem") result.success(closedBySystem)
+                else result.notImplemented()
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "wallique/wallpaper")
             .setMethodCallHandler { call, result ->
                 val path = call.argument<String>("path")!!

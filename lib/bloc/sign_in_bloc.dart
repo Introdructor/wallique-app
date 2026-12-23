@@ -183,7 +183,7 @@ class SignInBloc extends ChangeNotifier {
     notifyListeners();
   }
 
-  void checkSignInUser() async {
+  Future<void> checkSignInUser() async {
     final SharedPreferences ss = await SharedPreferences.getInstance();
     _isSignedIn = ss.getBool("signed_in") ?? false;
     notifyListeners();
@@ -197,7 +197,7 @@ class SignInBloc extends ChangeNotifier {
     notifyListeners();
   }
 
-  void checkGuestUser() async {
+  Future<void> checkGuestUser() async {
     final SharedPreferences sp = await SharedPreferences.getInstance();
     _guestUser = sp.getBool("guest_user") ?? false;
     notifyListeners();

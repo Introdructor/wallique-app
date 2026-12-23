@@ -26,6 +26,7 @@ import 'package:wallique/models/config_file.dart';
 import 'package:wallique/models/wallpaper_model.dart' as WALL;
 import 'package:wallique/pages/no_internet_page.dart';
 import 'package:wallique/utils/cached_network_image.dart';
+import 'package:wallique/utils/resume.dart';
 import 'package:wallique/utils/similar.dart';
 import 'package:wallique/widgets/similar_sheet.dart';
 
@@ -52,7 +53,14 @@ class _DetailsPageState extends State<DetailsPage> {
   @override
   void initState() {
     super.initState();
+    Resume.opened(widget.wallpaper!);
     _loadPalette();
+  }
+
+  @override
+  void dispose() {
+    Resume.left(widget.wallpaper!);
+    super.dispose();
   }
 
   // Picks up to five distinct, common colours from a tiny copy of the image.

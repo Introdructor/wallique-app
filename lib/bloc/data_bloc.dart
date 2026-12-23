@@ -1,11 +1,13 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/wallpaper_model.dart';
 
 class DataBloc extends ChangeNotifier {
   DataBloc() {
+    _loadSaved();
     getWallpapers();
     _getColours();
   }
@@ -45,6 +47,21 @@ class DataBloc extends ChangeNotifier {
     }
   }
 
+  static const _savedList = 'wallpaper_list';
+
+  /// The list from last time shows at once, until the new one arrives.
+  Future<void> _loadSaved() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      final saved = p.getString(_savedList);
+      if (saved != null && _allWallpapers.isEmpty) {
+        _show(json.decode(saved) as List<dynamic>);
+      }
+    } catch (e) {
+      if (kDebugMode) print('Could not read the saved list: $e');
+    }
+  }
+
   Future<void> getWallpapers() async {
     final response = await http.get(
         Uri.parse('https://raw.githubusercontent.com/Introdructor/wallique_json/wallique/wallique.json')
@@ -60,26 +77,33 @@ class DataBloc extends ChangeNotifier {
         print("Wallpapers fetched: ${data.length}");
       }
 
-      _allWallpapers.clear();
-      for (var item in data) {
-        _allWallpapers.add(Wallpaper.fromJson(item));
+      _show(data);
+      final p = await SharedPreferences.getInstance();
+      if (p.getString(_savedList) != response.body) {
+        await p.setString(_savedList, response.body);
       }
-
-      // Extract categories from the wallpapers
-      _categories.clear();
-      final Map<String, String> tempCategories = {};
-      for (var wallpaper in _allWallpapers) {
-        if (!tempCategories.containsKey(wallpaper.collections)) {
-          tempCategories[wallpaper.collections] = wallpaper.thumbnail;
-        }
-      }
-      tempCategories.forEach((key, value) {
-        _categories.add({'name': key, 'thumbnail': value});
-      });
-
-      notifyListeners();
     } else {
       throw Exception('Failed to load wallpapers');
     }
+  }
+
+  void _show(List<dynamic> data) {
+    final walls = [for (final item in data) Wallpaper.fromJson(item)];
+    _allWallpapers.clear();
+    _allWallpapers.addAll(walls);
+
+    // Extract categories from the wallpapers
+    _categories.clear();
+    final Map<String, String> tempCategories = {};
+    for (var wallpaper in _allWallpapers) {
+      if (!tempCategories.containsKey(wallpaper.collections)) {
+        tempCategories[wallpaper.collections] = wallpaper.thumbnail;
+      }
+    }
+    tempCategories.forEach((key, value) {
+      _categories.add({'name': key, 'thumbnail': value});
+    });
+
+    notifyListeners();
   }
 }
