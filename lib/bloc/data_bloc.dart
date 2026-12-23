@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -10,11 +11,29 @@ import '../models/wallpaper_model.dart';
 // Reading long lists happens beside the screen, so it cannot hold it up.
 dynamic _read(String text) => json.decode(text);
 
-class DataBloc extends ChangeNotifier {
+class DataBloc extends ChangeNotifier with WidgetsBindingObserver {
   DataBloc() {
+    WidgetsBinding.instance.addObserver(this);
     _loadSaved();
     getWallpapers();
     _getColours();
+  }
+
+  DateTime _asked = DateTime.now();
+
+  // Android can keep the app open for days, so coming back to it looks for new
+  // wallpapers too. GitHub hands out the same list for five minutes anyway.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    if (DateTime.now().difference(_asked) < const Duration(minutes: 5)) return;
+    refresh();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
 
   /// How much of each wallpaper every main colour fills, by url. In percent.
@@ -44,6 +63,7 @@ class DataBloc extends ChangeNotifier {
 
   /// Fetches the list again; keeps the current one if that fails.
   Future<void> refresh() async {
+    _asked = DateTime.now();
     try {
       await getWallpapers().timeout(const Duration(seconds: 20));
       await _getColours().timeout(const Duration(seconds: 20));
