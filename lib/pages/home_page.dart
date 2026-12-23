@@ -20,9 +20,11 @@ import 'package:wallique/pages/explore_page.dart';
 import 'package:wallique/models/wallpaper_model.dart';
 import 'package:wallique/widgets/card_pager.dart';
 import 'package:wallique/pages/favourite_page.dart';
+import 'package:wallique/pages/new_wallpapers_page.dart';
 import 'package:wallique/pages/no_internet_page.dart';
 import 'package:wallique/pages/search_page.dart';
 import 'package:wallique/utils/motion.dart';
+import 'package:wallique/utils/news.dart';
 import 'package:wallique/utils/resume.dart';
 import 'package:wallique/widgets/drawer_widget.dart';
 import 'package:wallique/widgets/name_pill.dart';
@@ -217,6 +219,30 @@ class _HomeScreenState extends State<HomeScreen> {
     _data.addListener(_feedAuto);
     _user.addListener(_feedAuto);
     _feedAuto();
+    News.onOpen = _openNews;
+    _openNews();
+  }
+
+  // A tapped notification: one wallpaper opens, more come as a list.
+  Future<void> _openNews() async {
+    final news = await News.take();
+    if (news == null || !mounted) return;
+    List<Wallpaper> find() => [
+          for (final wall in _data.allWallpapers)
+            if (news.urls.contains(wall.url)) wall
+        ];
+    var walls = find();
+    if (walls.length < news.urls.length) {
+      await _data.refresh(); // newer than the list on the phone
+      walls = find();
+    }
+    if (walls.isEmpty || !mounted) return;
+    Navigator.push(
+        context,
+        MaterialPageRoute(
+            builder: (_) => walls.length == 1
+                ? DetailsPage(wallpaper: walls.first, apply: news.apply)
+                : NewWallpapersPage(walls: walls)));
   }
 
   // New and newly saved wallpapers join the automatic changer.
@@ -237,6 +263,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void dispose() {
     _data.removeListener(_feedAuto);
     _user.removeListener(_feedAuto);
+    News.onOpen = null;
     _pages.dispose();
     Resume.tab = 0; // signing in again starts on Home
     super.dispose();

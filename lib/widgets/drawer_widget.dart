@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wallique/utils/haptics.dart';
+import 'package:wallique/utils/news.dart';
 import 'package:wallique/bloc/auto_bloc.dart';
 import 'package:wallique/bloc/sign_in_bloc.dart';
 import 'package:wallique/main.dart';
@@ -12,6 +13,7 @@ import 'package:wallique/pages/auto_wallpaper_page.dart';
 import 'package:wallique/utils/cached_network_image.dart';
 import 'package:wallique/utils/greeting.dart';
 import 'package:wallique/utils/motion.dart';
+import 'package:wallique/widgets/glass_dialog.dart';
 import 'package:wallique/widgets/profile_card.dart';
 import 'package:wallique/widgets/rich_glass.dart';
 import 'package:wallique/widgets/sliding_segments.dart';
@@ -268,6 +270,7 @@ class _AppearanceState extends State<_Appearance>
     super.initState();
     _picked = AnimationController(
         vsync: this, duration: const Duration(milliseconds: 1200), value: 1);
+    News.load(); // it may have changed in the phone settings
   }
 
   @override
@@ -351,8 +354,34 @@ class _AppearanceState extends State<_Appearance>
           onTap: () => _vibration(!Buzz.on),
           trailing: _switch(Buzz.on, _vibration),
         ),
+        const _Line(),
+        ValueListenableBuilder<bool>(
+          valueListenable: News.on,
+          builder: (context, on, _) => _MenuRow(
+            icon: Icons.notifications_none_rounded,
+            color: const Color(0xFFA5E6B4),
+            label: 'New wallpapers',
+            onTap: () => _news(!on),
+            trailing: _switch(on, _news),
+          ),
+        ),
       ]),
     );
+  }
+
+  Future<void> _news(bool value) async {
+    Buzz.tap();
+    if (await News.turn(value) || !value || !mounted) return;
+    // Android does not ask again after it was refused
+    showGlassDialog(context,
+        title: 'Notifications are off',
+        message: 'Allow notifications for Wallique in the phone settings, '
+            'then switch this on again.',
+        actions: [
+          GlassAction('Open settings', () => News.openSettings(),
+              icon: Icons.settings_outlined, primary: true),
+          GlassAction('Not now', () {}),
+        ]);
   }
 
   void _vibration(bool value) {

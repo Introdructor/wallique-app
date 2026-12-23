@@ -8,6 +8,7 @@ import 'package:wallique/models/config_file.dart';
 import 'package:wallique/pages/details_page.dart';
 import 'package:wallique/pages/home_page.dart';
 import 'package:wallique/pages/sign_in_page.dart';
+import 'package:wallique/utils/news.dart';
 import 'package:wallique/utils/resume.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -27,11 +28,13 @@ class _SplashScreenState extends State<SplashScreen> {
       return;
     }
     Timer(const Duration(seconds: 1), () {
+      final navigator = Navigator.of(context);
       sb.isSignedIn == false && sb.guestUser == false
-          ? Navigator.of(context).pushReplacement(MaterialPageRoute(
+          ? navigator.pushReplacement(MaterialPageRoute(
               builder: (BuildContext context) => const SignInPage()))
-          : Navigator.of(context).pushReplacement(MaterialPageRoute(
+          : navigator.pushReplacement(MaterialPageRoute(
               builder: (BuildContext context) => const HomeScreen()));
+      News.askOnce(navigator);
     });
   }
 

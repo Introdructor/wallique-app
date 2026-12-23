@@ -3,6 +3,8 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:wallique/utils/news.dart';
+
 import '../models/wallpaper_model.dart';
 
 class DataBloc extends ChangeNotifier {
@@ -78,6 +80,7 @@ class DataBloc extends ChangeNotifier {
       }
 
       _show(data);
+      News.seen(response.body);
       final p = await SharedPreferences.getInstance();
       if (p.getString(_savedList) != response.body) {
         await p.setString(_savedList, response.body);

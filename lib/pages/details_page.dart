@@ -35,7 +35,11 @@ import 'package:wallique/widgets/similar_sheet.dart';
 class DetailsPage extends StatefulWidget {
   final WALL.Wallpaper? wallpaper;
 
-  const DetailsPage({Key? key, this.wallpaper}) : super(key: key);
+  /// Goes straight to the choice of screens.
+  final bool apply;
+
+  const DetailsPage({Key? key, this.wallpaper, this.apply = false})
+      : super(key: key);
 
   @override
   _DetailsPageState createState() => _DetailsPageState();
@@ -65,6 +69,11 @@ class _DetailsPageState extends State<DetailsPage> {
     super.initState();
     Resume.opened(widget.wallpaper!);
     _loadPalette();
+    if (widget.apply) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _setPressed();
+      });
+    }
   }
 
   @override
