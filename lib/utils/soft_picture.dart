@@ -4,8 +4,10 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/painting.dart';
 import 'package:wallique/utils/cached_network_image.dart';
+import 'package:wallique/utils/wall_hue.dart';
 
 /// A tiny, heavily blurred copy of a picture for the glass on top of it. It is
 /// made once and only takes a few KB, so lists stay light and scroll freely.
@@ -16,7 +18,8 @@ class SoftPicture {
 
   final ui.Image image;
   final Uint8List _pixels; // RGBA
-  SoftPicture._(this.image, this._pixels);
+  final double? hue; // its strongest colour, or null when it is grey
+  SoftPicture._(this.image, this._pixels, this.hue);
 
   static SoftPicture? ready(String url) => _made[url];
 
@@ -29,10 +32,9 @@ class SoftPicture {
 
   static Future<SoftPicture?> _make(String url) async {
     try {
-      final small = await _load(ResizeImage(
-          CachedNetworkImageProvider(url,
-              cacheManager: CustomCacheManager.instance),
-          width: _width));
+      final picture = CachedNetworkImageProvider(url,
+          cacheManager: CustomCacheManager.instance);
+      final small = await _load(ResizeImage(picture, width: _width));
       final w = small.width, h = small.height;
       final data = await small.toByteData();
       small.dispose();
@@ -46,7 +48,14 @@ class SoftPicture {
       final done = Completer<ui.Image>();
       ui.decodeImageFromPixels(
           pixels, w, h, ui.PixelFormat.rgba8888, done.complete);
-      return SoftPicture._(await done.future, pixels);
+      final sample =
+          await _load(ResizeImage(picture, width: 64, height: 128));
+      final colours = await sample.toByteData();
+      sample.dispose();
+      final hue = colours == null
+          ? null
+          : await compute(hueOf, colours.buffer.asUint8List());
+      return SoftPicture._(await done.future, pixels, hue);
     } catch (_) {
       return null; // the glass is then only tinted
     }
@@ -110,14 +119,15 @@ class SoftPicture {
         height: image.height * scale);
   }
 
-  /// The least tint, from 0 to 1, that keeps text on [label] easy to read:
-  /// black tint under white text, or white tint under black text.
-  double tintFor(Size card, Rect label, {required bool dark}) {
+  /// The glass over [label]: the picture's own colour, as strong as white
+  /// text (in dark mode) or black text needs to be easy to read.
+  Color glassFor(Size card, Rect label, {required bool dark}) {
+    final color = colorOf(hue, dark: dark);
     final at = place(card);
-    var most = 0.12;
-    for (var i = 0; i < 4; i++) {
+    var most = dark ? 0.55 : 0.80;
+    for (var i = 0; i < 5; i++) {
       for (var j = 0; j < 2; j++) {
-        final x = label.left + label.width * (i + 0.5) / 4;
+        final x = label.left + label.width * (i + 0.5) / 5;
         final y = label.top + label.height * (j + 0.5) / 2;
         final px = ((x - at.left) / at.width * image.width)
             .floor()
@@ -126,24 +136,27 @@ class SoftPicture {
             .floor()
             .clamp(0, image.height - 1);
         final p = (py * image.width + px) * 4;
-        while (most < 0.9 && !_clear(p, most, dark)) {
+        while (most < 0.95 && !_clear(p, color, most, dark)) {
           most += 0.01;
         }
       }
     }
-    return most;
+    return color.withOpacity(most.clamp(0.0, 1.0).toDouble());
+  }
+
+  /// Deep in dark mode, pastel in light mode, plain for grey pictures.
+  static Color colorOf(double? hue, {required bool dark}) {
+    if (hue == null) {
+      return dark ? const Color(0xFF1A1622) : const Color(0xFFFAFAFC);
+    }
+    return HSLColor.fromAHSL(1, hue % 360, dark ? 0.75 : 0.9, dark ? 0.33 : 0.84)
+        .toColor();
   }
 
   // contrast of at least 4.5 to 1
-  bool _clear(int p, double tint, bool dark) {
-    double part(int c) {
-      final v = (_pixels[p + c] * (1 - tint) + (dark ? 12 : 255) * tint) / 255;
-      return v <= 0.04045
-          ? v / 12.92
-          : pow((v + 0.055) / 1.055, 2.4).toDouble();
-    }
-
-    final light = 0.2126 * part(0) + 0.7152 * part(1) + 0.0722 * part(2);
-    return dark ? 1.05 / (light + 0.05) >= 4.5 : (light + 0.05) / 0.0575 >= 4.5;
+  bool _clear(int p, Color tint, double amount, bool dark) {
+    final light = Color.fromARGB(255, _pixels[p], _pixels[p + 1], _pixels[p + 2]);
+    final glass = Color.lerp(light, tint, amount)!.computeLuminance();
+    return dark ? 1.05 / (glass + 0.05) >= 4.5 : (glass + 0.05) / 0.0575 >= 4.5;
   }
 }

@@ -4,11 +4,11 @@ import 'package:wallique/widgets/card_pager.dart';
 
 enum PillSize { small, medium, large }
 
-/// Name on frosted glass, in the bottom left corner of a picture. Goes on top
-/// of the picture in a [Stack].
+/// Name on frosted glass along the bottom of a picture. Goes on top of the
+/// picture in a [Stack].
 ///
-/// White text in dark mode and black text in light mode. The glass is tinted
-/// only as much as the picture behind it needs for that.
+/// The glass has the strongest colour of the picture: deep with white text in
+/// dark mode, pastel with black text in light mode.
 class NamePill extends StatefulWidget {
   final String imageUrl;
   final String name;
@@ -32,31 +32,31 @@ class NamePill extends StatefulWidget {
 }
 
 class _NamePillState extends State<NamePill> {
-  // gap to the edge, corner, padding, name and detail text, usual label size
+  // gap to the edge, corner, padding, name and detail text, usual height
   static const _sizes = {
     PillSize.small: (
-      8.0,
-      14.0,
-      EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-      12.5,
-      10.5,
-      Size(150, 44)
+      7.0,
+      18.0,
+      EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      13.0,
+      11.0,
+      48.0
     ),
     PillSize.medium: (
-      10.0,
+      9.0,
+      20.0,
+      EdgeInsets.symmetric(horizontal: 15, vertical: 8),
       16.0,
-      EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      16.0,
-      11.0,
-      Size(190, 56)
+      11.5,
+      56.0
     ),
     PillSize.large: (
       14.0,
-      20.0,
-      EdgeInsets.symmetric(horizontal: 17, vertical: 10),
+      22.0,
+      EdgeInsets.symmetric(horizontal: 18, vertical: 11),
       18.0,
-      12.0,
-      Size(230, 62)
+      12.5,
+      66.0
     ),
   };
 
@@ -64,7 +64,7 @@ class _NamePillState extends State<NamePill> {
 
   // worked out again only when the card or the theme changes
   (SoftPicture?, Size, bool)? _tintOf;
-  double _tint = 0;
+  Color _tint = Colors.transparent;
 
   @override
   void initState() {
@@ -87,17 +87,17 @@ class _NamePillState extends State<NamePill> {
     });
   }
 
-  double _tintFor(Size card, bool dark) {
+  Color _tintFor(Size card, bool dark) {
     final key = (_soft, card, dark);
     if (_tintOf != key) {
       _tintOf = key;
       final (gap, _, _, _, _, usual) = _sizes[widget.size]!;
-      _tint = _soft?.tintFor(
+      _tint = _soft?.glassFor(
               card,
-              Rect.fromLTWH(gap, card.height - gap - usual.height,
-                  usual.width, usual.height),
+              Rect.fromLTWH(gap, card.height - gap - usual,
+                  card.width - 2 * gap, usual),
               dark: dark) ??
-          0.45;
+          SoftPicture.colorOf(null, dark: dark).withOpacity(0.8);
     }
     return _tint;
   }
@@ -111,8 +111,9 @@ class _NamePillState extends State<NamePill> {
         builder: (context, box) => Padding(
           padding: EdgeInsets.all(gap),
           child: Align(
-              alignment: Alignment.bottomLeft,
-              child: _glass(box.biggest, dark)),
+              alignment: Alignment.bottomCenter,
+              child: SizedBox(
+                  width: double.infinity, child: _glass(box.biggest, dark))),
         ),
       ),
     );
@@ -122,11 +123,6 @@ class _NamePillState extends State<NamePill> {
     final (gap, corner, padding, nameSize, detailSize, _) =
         _sizes[widget.size]!;
     final ink = dark ? Colors.white : const Color(0xFF10151C);
-    final shadow = [
-      dark
-          ? const Shadow(color: Color(0x66000000), blurRadius: 3)
-          : const Shadow(color: Color(0x80FFFFFF), blurRadius: 6)
-    ];
     return CustomPaint(
       painter: _GlassPainter(
           soft: _soft,
@@ -149,16 +145,14 @@ class _NamePillState extends State<NamePill> {
                     color: ink,
                     fontSize: nameSize,
                     fontWeight: FontWeight.w600,
-                    decoration: TextDecoration.none,
-                    shadows: shadow)),
+                    decoration: TextDecoration.none)),
             Text(widget.detail,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                    color: ink.withOpacity(0.88),
+                    color: ink.withOpacity(0.82),
                     fontSize: detailSize,
-                    decoration: TextDecoration.none,
-                    shadows: shadow)),
+                    decoration: TextDecoration.none)),
           ],
         ),
       ),
@@ -172,7 +166,7 @@ class _GlassPainter extends CustomPainter {
   final double gap;
   final double corner;
   final double? shift;
-  final double tint;
+  final Color tint;
   final bool dark;
   const _GlassPainter(
       {required this.soft,
@@ -188,12 +182,14 @@ class _GlassPainter extends CustomPainter {
     final rect = Offset.zero & size;
     final shape = RRect.fromRectAndRadius(rect, Radius.circular(corner));
 
-    // lifts the label off plain pictures
-    canvas.drawRRect(
-        shape.shift(const Offset(0, 3)),
-        Paint()
-          ..color = const Color(0x24000000)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.outer, 7));
+    if (!dark) {
+      // lifts the label off white pictures
+      canvas.drawRRect(
+          shape.shift(const Offset(0, 2)),
+          Paint()
+            ..color = const Color(0x24000000)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.outer, 5));
+    }
 
     canvas.save();
     canvas.clipRRect(shape);
@@ -211,40 +207,15 @@ class _GlassPainter extends CustomPainter {
           at,
           Paint()..filterQuality = FilterQuality.medium);
     }
-    canvas.drawRect(
-        rect,
-        Paint()
-          ..color = (dark ? const Color(0xFF0C0E12) : Colors.white)
-              .withOpacity(tint));
-    canvas.drawRect(
-        rect,
-        Paint()
-          ..shader = LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              stops: const [0, 0.6],
-              colors: [
-                Colors.white.withOpacity(dark ? 0.12 : 0.20),
-                Colors.white.withOpacity(0)
-              ]).createShader(rect));
+    canvas.drawRect(rect, Paint()..color = tint);
     canvas.restore();
 
-    // thin edge that catches the light at two opposite corners
     canvas.drawRRect(
         shape.deflate(0.5),
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1
-          ..shader = LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              stops: const [0, 0.4, 0.65, 1],
-              colors: [
-                Colors.white.withOpacity(0.70),
-                Colors.white.withOpacity(0.20),
-                Colors.white.withOpacity(0.15),
-                Colors.white.withOpacity(0.50),
-              ]).createShader(rect));
+          ..color = Colors.white.withOpacity(dark ? 0.35 : 0.72));
   }
 
   @override
