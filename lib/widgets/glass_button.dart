@@ -6,19 +6,22 @@ class GlassButton extends StatelessWidget {
   final String label;
   final IconData? icon;
   final bool round;
+  final bool lit; // white, to show that it is in use
   final VoidCallback? onTap;
   const GlassButton(
       {Key? key,
       required this.label,
       required this.onTap,
       this.icon,
-      this.round = false})
+      this.round = false,
+      this.lit = false})
       : super(key: key);
 
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(26);
-    final color = Colors.white.withOpacity(onTap == null ? 0.5 : 1);
+    final color = (lit ? const Color(0xFF14202A) : Colors.white)
+        .withOpacity(onTap == null ? 0.5 : 1);
     return Semantics(
       button: true,
       enabled: onTap != null,
@@ -36,7 +39,9 @@ class GlassButton extends StatelessWidget {
             gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: round
+                colors: lit
+                    ? const [Color(0xF2FFFFFF), Color(0xD9FFFFFF)]
+                    : round
                     ? const [Color(0x2EFFFFFF), Color(0x1AFFFFFF)]
                     : const [Color(0x54FFFFFF), Color(0x29FFFFFF)]),
           ),

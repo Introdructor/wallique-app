@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show Size;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart'
     show CacheManager, Config, DownloadProgress, FileInfo;
+import 'package:wallique/utils/wall_adjust.dart';
 
 /// Full-quality files are several MB each, so only a few recent ones are kept.
 final fullWallpapers = CacheManager(Config('walliqueFull',
@@ -37,6 +39,20 @@ class WallpaperSetter {
       }
     }();
     return out.stream;
+  }
+
+  /// Puts the user's changes on the downloaded file before it is set.
+  static Future<bool> change(
+      WallAdjust adjust, Size screen, double pixelRatio) async {
+    final path = _path;
+    if (path == null) return true; // [_set] reports the failed download
+    try {
+      _path = (await adjust.render(File(path), screen, pixelRatio)).path;
+      return true;
+    } catch (_) {
+      _path = null;
+      return false;
+    }
   }
 
   static Future<String> _set(int which) async {

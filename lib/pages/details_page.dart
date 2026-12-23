@@ -5,7 +5,9 @@ import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:gal/gal.dart';
 import 'package:wallique/utils/motion.dart';
+import 'package:wallique/utils/wall_adjust.dart';
 import 'package:wallique/utils/wallpaper_setter.dart';
+import 'package:wallique/widgets/dial.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
@@ -49,6 +51,14 @@ class _DetailsPageState extends State<DetailsPage> {
   PreviewMode _mode = PreviewMode.clean;
 
   List<Color> palette = [];
+
+  WallAdjust _adjust = const WallAdjust();
+  WallAdjust _before = const WallAdjust(); // to go back to with the cross
+  double? _aspect; // of the full picture
+  bool _editing = false;
+  int _tool = 0; // position, blur, dim
+  bool _touched = false; // the hint can go
+  double _zoomStart = 1;
 
   @override
   void initState() {
@@ -110,6 +120,17 @@ class _DetailsPageState extends State<DetailsPage> {
   Widget build(BuildContext context) {
     final ib = Provider.of<InternetBloc>(context, listen: false);
     if (ib.hasInternet == false) return const NoInternetPage();
+    return PopScope(
+      canPop: !_editing,
+      // Back leaves editing first, without keeping the changes.
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _editing) _stopAdjusting(keep: false);
+      },
+      child: _page(),
+    );
+  }
+
+  Widget _page() {
     return Scaffold(
       backgroundColor: Colors.black,
       key: scaffoldKey,
@@ -118,9 +139,24 @@ class _DetailsPageState extends State<DetailsPage> {
         children: [
           GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: () => setState(() => _showControls = !_showControls),
-            onVerticalDragEnd: _swiped,
-            child: _wallpaper(),
+            onTap: _editing
+                ? null
+                : () => setState(() => _showControls = !_showControls),
+            onVerticalDragEnd: _editing ? null : _swiped,
+            onScaleStart: _editing && _tool == 0
+                ? (_) => _zoomStart = _adjust.zoom
+                : null,
+            onScaleUpdate: _editing && _tool == 0 ? _moved : null,
+            child: AdjustedPicture(
+                adjust: _adjust, aspect: _aspect, child: _wallpaper()),
+          ),
+          IgnorePointer(
+            child: AnimatedOpacity(
+              opacity: _editing && _tool == 0 ? 1 : 0,
+              duration: const Duration(milliseconds: 220),
+              child: const CustomPaint(
+                  size: Size.infinite, painter: _ThirdsPainter()),
+            ),
           ),
           ScreenPreview(_mode),
           Positioned(
@@ -152,9 +188,239 @@ class _DetailsPageState extends State<DetailsPage> {
                 const Offset(0, 1.5),
                 GestureDetector(onVerticalDragEnd: _swiped, child: _panel())),
           ),
+          if (_editing) ..._editControls(),
         ],
       ),
     );
+  }
+
+  // Position, blur and dim need the full picture, so that comes first.
+  Future<void> _startAdjusting() async {
+    if (_aspect == null) {
+      setState(() {
+        _busy = true;
+        altProgress = 'Loading full quality';
+      });
+      try {
+        _aspect = await aspectOf(
+            await fullWallpapers.getSingleFile(widget.wallpaper!.url));
+      } catch (e) {
+        if (kDebugMode) print('Could not load the full picture: $e');
+      }
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        altProgress = _aspect == null ? 'Could not load the full picture' : '';
+      });
+      if (_aspect == null) {
+        Buzz.fail();
+        return;
+      }
+    }
+    Buzz.tick();
+    setState(() {
+      _before = _adjust;
+      _touched = false;
+      _tool = 0;
+      _editing = true;
+    });
+  }
+
+  void _stopAdjusting({required bool keep}) {
+    Buzz.tap();
+    setState(() {
+      if (!keep) _adjust = _before;
+      _editing = false;
+    });
+  }
+
+  // one finger moves the picture, two also zoom
+  void _moved(ScaleUpdateDetails d) {
+    final old = _adjust;
+    setState(() {
+      _touched = true;
+      _adjust = old.moved(MediaQuery.sizeOf(context), _aspect!,
+          newZoom: _zoomStart * d.scale,
+          finger: d.localFocalPoint,
+          delta: d.focalPointDelta);
+    });
+    Dial.feel(_zoomPart(old), _zoomPart(_adjust));
+  }
+
+  static double _zoomPart(WallAdjust a) =>
+      (a.zoom - 1) / (WallAdjust.maxZoom - 1);
+
+  void _dialled(double value) {
+    setState(() {
+      switch (_tool) {
+        case 0:
+          final screen = MediaQuery.sizeOf(context);
+          _adjust = _adjust.moved(screen, _aspect!,
+              newZoom: 1 + value * (WallAdjust.maxZoom - 1),
+              finger: screen.center(Offset.zero));
+          break;
+        case 1:
+          _adjust = _adjust.copyWith(blur: value);
+          break;
+        case 2:
+          _adjust = _adjust.copyWith(dim: value);
+          break;
+      }
+    });
+  }
+
+  List<Widget> _editControls() {
+    Widget slideIn(double from, Widget child) => TweenAnimationBuilder<double>(
+          tween: Tween(begin: from, end: 0),
+          duration: const Duration(milliseconds: 360),
+          curve: Curves.easeOutBack,
+          builder: (_, y, child) =>
+              FractionalTranslation(translation: Offset(0, y), child: child),
+          child: child,
+        );
+    return [
+      Positioned(
+        top: 40,
+        left: 20,
+        right: 20,
+        child: slideIn(
+          -1.6,
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              _roundButton(
+                  'Leave without saving',
+                  const Icon(Icons.close, size: 24, color: Colors.white),
+                  () => _stopAdjusting(keep: false)),
+              SizedBox(width: 132, child: _modeSwitch(small: true)),
+            ],
+          ),
+        ),
+      ),
+      Positioned(
+        left: 16,
+        right: 16,
+        bottom: MediaQuery.of(context).padding.bottom + 16,
+        child: slideIn(
+          1.2,
+          Column(mainAxisSize: MainAxisSize.min, children: [
+            IgnorePointer(
+              child: AnimatedOpacity(
+                opacity: _tool == 0 && !_touched ? 1 : 0,
+                duration: const Duration(milliseconds: 250),
+                child: _hint(),
+              ),
+            ),
+            const SizedBox(height: 14),
+            _editPanel(),
+          ]),
+        ),
+      ),
+    ];
+  }
+
+  Widget _hint() {
+    return Glass(
+      onPhoto: true,
+      radius: BorderRadius.circular(19),
+      child: const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.open_with_rounded, size: 17, color: Colors.white),
+          SizedBox(width: 8),
+          Text('Drag to move, pinch to zoom',
+              style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600)),
+        ]),
+      ),
+    );
+  }
+
+  static const _tools = [
+    (Icons.open_with_rounded, 'Position'),
+    (Icons.water_drop_outlined, 'Blur'),
+    (Icons.dark_mode_outlined, 'Dim'),
+  ];
+
+  Widget _editPanel() {
+    final (value, text) = switch (_tool) {
+      0 => (_zoomPart(_adjust), '${_adjust.zoom.toStringAsFixed(1)}x'),
+      1 => (_adjust.blur, '${(_adjust.blur * 100).round()}%'),
+      _ => (_adjust.dim, '${(_adjust.dim * 100).round()}%'),
+    };
+    return _panelGlass(Column(mainAxisSize: MainAxisSize.min, children: [
+      Row(children: [
+        Expanded(
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              style: TextButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  disabledForegroundColor: Colors.white38),
+              onPressed: _adjust.changed
+                  ? () {
+                      Buzz.tap();
+                      setState(() => _adjust = const WallAdjust());
+                    }
+                  : null,
+              child: const Text('Reset', style: TextStyle(fontSize: 13)),
+            ),
+          ),
+        ),
+        const Text('Adjust',
+            style: TextStyle(
+                color: Colors.white,
+                fontSize: 16,
+                fontWeight: FontWeight.w600)),
+        Expanded(
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: Bouncy(
+              pressed: 0.92,
+              child: Semantics(
+                button: true,
+                child: GestureDetector(
+                  onTap: () => _stopAdjusting(keep: true),
+                  child: Container(
+                    height: 36,
+                    padding: const EdgeInsets.fromLTRB(11, 0, 15, 0),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(18),
+                      border:
+                          Border.all(color: Colors.white.withOpacity(0.38)),
+                      gradient: const LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Color(0x66FFFFFF), Color(0x33FFFFFF)]),
+                    ),
+                    child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(Icons.check_rounded, size: 17, color: Colors.white),
+                      SizedBox(width: 5),
+                      Text('Done',
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600)),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ]),
+      const SizedBox(height: 6),
+      Dial(
+          key: ValueKey(_tool),
+          value: value.clamp(0.0, 1.0).toDouble(),
+          text: text,
+          label: _tool == 0 ? 'Zoom' : _tools[_tool].$2,
+          onChanged: _dialled),
+      const SizedBox(height: 8),
+      _segments(_tools, _tool, (i) => setState(() => _tool = i)),
+    ]));
   }
 
   // up opens "More like this"
@@ -166,7 +432,7 @@ class _DetailsPageState extends State<DetailsPage> {
 
   // Slides the controls away so the whole wallpaper can be seen.
   Widget _hideable(Offset away, Widget child) => AnimatedSlide(
-        offset: _showControls ? Offset.zero : away,
+        offset: _showControls && !_editing ? Offset.zero : away,
         duration: const Duration(milliseconds: 280),
         curve: Curves.easeOutCubic,
         child: child,
@@ -251,7 +517,7 @@ class _DetailsPageState extends State<DetailsPage> {
   }
 
   // floating glass panel
-  Widget _panel() {
+  Widget _panelGlass(Widget child) {
     final radius = BorderRadius.circular(34);
     return ClipRRect(
       borderRadius: radius,
@@ -267,69 +533,80 @@ class _DetailsPageState extends State<DetailsPage> {
                 end: Alignment.bottomRight,
                 colors: [Color(0x33101A1E), Color(0x80041015)]),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _modeSwitch(),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 10, 4, 10),
-                child: Row(children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(widget.wallpaper!.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 17,
-                                fontWeight: FontWeight.w600)),
-                        Text(widget.wallpaper!.author,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                color: Colors.white70, fontSize: 12.5)),
-                      ],
-                    ),
-                  ),
-                  for (final color in palette) _colorDot(color),
-                ]),
-              ),
-              AnimatedSize(
-                duration: const Duration(milliseconds: 200),
-                alignment: Alignment.topCenter,
-                child: altProgress.isEmpty
-                    ? const SizedBox(width: double.infinity)
-                    : Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: Text(altProgress,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                                color: Colors.white, fontSize: 12.5)),
-                      ),
-              ),
-              Row(children: [
-                Expanded(
-                  child: GlassButton(
-                      label: 'Set wallpaper',
-                      icon: Icons.format_paint,
-                      onTap: _busy ? null : _setPressed),
-                ),
-                const SizedBox(width: 10),
-                GlassButton(
-                    label: 'Download',
-                    icon: Icons.download_rounded,
-                    round: true,
-                    onTap: _busy ? null : handleDownload),
-              ]),
-              _similarRow(),
-            ],
-          ),
+          child: child,
         ),
       ),
     );
+  }
+
+  Widget _panel() {
+    return _panelGlass(Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _modeSwitch(),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 10, 4, 10),
+          child: Row(children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(widget.wallpaper!.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w600)),
+                  Text(widget.wallpaper!.author,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          color: Colors.white70, fontSize: 12.5)),
+                ],
+              ),
+            ),
+            for (final color in palette) _colorDot(color),
+          ]),
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 200),
+          alignment: Alignment.topCenter,
+          child: altProgress.isEmpty
+              ? const SizedBox(width: double.infinity)
+              : Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Text(altProgress,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                          color: Colors.white, fontSize: 12.5)),
+                ),
+        ),
+        Row(children: [
+          Expanded(
+            child: GlassButton(
+                label: 'Set wallpaper',
+                icon: Icons.format_paint,
+                onTap: _busy ? null : _setPressed),
+          ),
+          const SizedBox(width: 10),
+          GlassButton(
+              label: _adjust.changed ? 'Adjust, changed' : 'Adjust',
+              icon: Icons.tune_rounded,
+              round: true,
+              lit: _adjust.changed,
+              onTap: _busy ? null : _startAdjusting),
+          const SizedBox(width: 10),
+          GlassButton(
+              label: 'Download',
+              icon: Icons.download_rounded,
+              round: true,
+              onTap: _busy ? null : handleDownload),
+        ]),
+        _similarRow(),
+      ],
+    ));
   }
 
   Widget _similarRow() {
@@ -410,7 +687,14 @@ class _DetailsPageState extends State<DetailsPage> {
     (Icons.home_outlined, 'Home'),
   ];
 
-  Widget _modeSwitch() {
+  Widget _modeSwitch({bool small = false}) => _segments(_modes, _mode.index,
+      (i) => setState(() => _mode = PreviewMode.values[i]),
+      small: small, spoken: ' preview');
+
+  /// Glass switch; the small one has icons only.
+  Widget _segments(List<(IconData, String)> items, int selected,
+      ValueChanged<int> onSelect,
+      {bool small = false, String spoken = ''}) {
     final theme = Theme.of(context);
     return Theme(
       // Clear glass highlight, whatever the app's accent colour is.
@@ -425,23 +709,25 @@ class _DetailsPageState extends State<DetailsPage> {
         ),
         child: SlidingSegments(
           height: 36,
-          count: _modes.length,
-          selected: _mode.index,
-          onSelect: (i) => setState(() => _mode = PreviewMode.values[i]),
-          labels: [for (final m in _modes) '${m.$2} preview'],
+          count: items.length,
+          selected: selected,
+          onSelect: onSelect,
+          labels: [for (final item in items) '${item.$2}$spoken'],
           itemBuilder: (context, i, amount) {
             final color = Color.lerp(Colors.white70, Colors.white, amount)!;
             return ExcludeSemantics(
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(_modes[i].$1, size: 16, color: color),
-                  const SizedBox(width: 6),
-                  Text(_modes[i].$2,
-                      style: TextStyle(
-                          color: color,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600)),
+                  Icon(items[i].$1, size: small ? 17 : 16, color: color),
+                  if (!small) ...[
+                    const SizedBox(width: 6),
+                    Text(items[i].$2,
+                        style: TextStyle(
+                            color: color,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600)),
+                  ],
                 ],
               ),
             );
@@ -523,16 +809,23 @@ class _DetailsPageState extends State<DetailsPage> {
       _busy = true;
       altProgress = 'Setting your $place';
     });
+    final adjust = _adjust;
+    final screen = MediaQuery.sizeOf(context);
+    final ratio = MediaQuery.devicePixelRatioOf(context);
     WallpaperSetter.imageDownloadProgress(widget.wallpaper!.url).listen(
         (event) => setState(
             () => altProgress = 'Setting your $place: $event'),
         // A failed download also ends here; the setter then reports it.
         onDone: () async {
-      final result = await (home && lock
-          ? WallpaperSetter.bothScreen()
-          : home
-              ? WallpaperSetter.homeScreen()
-              : WallpaperSetter.lockScreen());
+      final ready = !adjust.changed ||
+          await WallpaperSetter.change(adjust, screen, ratio);
+      final result = !ready
+          ? 'Could not adjust this wallpaper'
+          : await (home && lock
+              ? WallpaperSetter.bothScreen()
+              : home
+                  ? WallpaperSetter.homeScreen()
+                  : WallpaperSetter.lockScreen());
       if (!mounted) return;
       final applied = result == 'Wallpaper set';
       setState(() {
@@ -662,4 +955,25 @@ class _DetailsPageState extends State<DetailsPage> {
       });
     }
   }
+}
+
+/// Thin lines that split the screen in three both ways.
+class _ThirdsPainter extends CustomPainter {
+  const _ThirdsPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white.withOpacity(0.28)
+      ..strokeWidth = 0.8;
+    for (final part in [1 / 3, 2 / 3]) {
+      canvas.drawLine(Offset(size.width * part, 0),
+          Offset(size.width * part, size.height), paint);
+      canvas.drawLine(Offset(0, size.height * part),
+          Offset(size.width, size.height * part), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ThirdsPainter old) => false;
 }
