@@ -56,14 +56,12 @@ class _SplashScreenState extends State<SplashScreen>
     await Future.wait<void>([sb.checkSignInUser(), sb.checkGuestUser()]);
     if (!mounted) return;
     final wall = Resume.take();
-    Route<void> at(Widget page) => PageRouteBuilder(
-        transitionDuration: Duration.zero, pageBuilder: (_, __, ___) => page);
     final navigator = Navigator.of(context);
     if (!sb.isSignedIn && !sb.guestUser) {
-      navigator.pushReplacement(at(const SignInPage()));
+      navigator.pushReplacement(_AtOnce(const SignInPage()));
       return;
     }
-    navigator.pushReplacement(at(const HomeScreen()));
+    navigator.pushReplacement(_AtOnce(const HomeScreen()));
     if (wall != null) {
       navigator.push(
           MaterialPageRoute(builder: (_) => DetailsPage(wallpaper: wall)));
@@ -79,4 +77,12 @@ class _SplashScreenState extends State<SplashScreen>
       ),
     ));
   }
+}
+
+/// An ordinary page, background included, that is there without sliding in.
+class _AtOnce extends MaterialPageRoute<void> {
+  _AtOnce(Widget page) : super(builder: (_) => page);
+
+  @override
+  Duration get transitionDuration => Duration.zero;
 }
