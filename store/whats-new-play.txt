@@ -1,9 +1,5 @@
-• Auto wallpaper: a fresh one every few hours or daily
-• Adjust: move, blur and dim before you set it
-• More like this: similar styles and colours
-• Search by name or colour
-• Share wallpapers as a card
-• Optional notifications for new wallpapers
-• Set wallpapers in your phone's own editor, which keeps the lock screen clock on Oppo, OnePlus and Realme
-• Save favourites without signing in
-• Refreshed glass design, smoother scrolling and fixes
+• Pull Home down to look for new wallpapers
+• Hear about new wallpapers soon after they are added
+• Optional news about new categories and app updates
+• New wallpapers show up in the app sooner
+• Cleaner side menu and Home
