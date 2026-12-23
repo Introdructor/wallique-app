@@ -19,8 +19,7 @@ class SoftPicture {
 
   final ui.Image image;
   final Uint8List _pixels; // RGBA
-  final double? hue; // its strongest colour, or null when it is grey
-  SoftPicture._(this.image, this._pixels, this.hue);
+  SoftPicture._(this.image, this._pixels);
 
   static SoftPicture? ready(String url) => _made[url];
 
@@ -68,16 +67,27 @@ class SoftPicture {
       final done = Completer<ui.Image>();
       ui.decodeImageFromPixels(
           pixels, w, h, ui.PixelFormat.rgba8888, done.complete);
-      final sample =
-          await _load(ResizeImage(picture, width: 64, height: 128));
-      final colours = await sample.toByteData();
-      sample.dispose();
-      final hue = colours == null
-          ? null
-          : await compute(hueOf, colours.buffer.asUint8List());
-      return SoftPicture._(await done.future, pixels, hue);
+      return SoftPicture._(await done.future, pixels);
     } catch (_) {
       return null; // the glass is then only tinted
+    }
+  }
+
+  /// The strongest colour of a picture, or null when it is grey.
+  static Future<double?> hueFor(String url) async {
+    try {
+      final sample = await _load(ResizeImage(
+          CachedNetworkImageProvider(url,
+              cacheManager: CustomCacheManager.instance),
+          width: 64,
+          height: 128));
+      final colours = await sample.toByteData();
+      sample.dispose();
+      return colours == null
+          ? null
+          : await compute(hueOf, colours.buffer.asUint8List());
+    } catch (_) {
+      return null;
     }
   }
 
@@ -139,31 +149,6 @@ class SoftPicture {
         height: image.height * scale);
   }
 
-  /// The glass over [label]: the picture's own colour, as strong as white
-  /// text (in dark mode) or black text needs to be easy to read.
-  Color glassFor(Size card, Rect label, {required bool dark}) {
-    final color = colorOf(hue, dark: dark);
-    final at = place(card);
-    var most = dark ? 0.55 : 0.80;
-    for (var i = 0; i < 5; i++) {
-      for (var j = 0; j < 2; j++) {
-        final x = label.left + label.width * (i + 0.5) / 5;
-        final y = label.top + label.height * (j + 0.5) / 2;
-        final px = ((x - at.left) / at.width * image.width)
-            .floor()
-            .clamp(0, image.width - 1);
-        final py = ((y - at.top) / at.height * image.height)
-            .floor()
-            .clamp(0, image.height - 1);
-        final p = (py * image.width + px) * 4;
-        while (most < 0.95 && !_clear(p, color, most, dark)) {
-          most += 0.01;
-        }
-      }
-    }
-    return color.withOpacity(most.clamp(0.0, 1.0).toDouble());
-  }
-
   /// White that clear glass adds to the picture behind it.
   static const frost = 0.14;
 
@@ -193,21 +178,5 @@ class SoftPicture {
       }
     }
     return shade.withOpacity(most.clamp(0.0, 1.0).toDouble());
-  }
-
-  /// Deep in dark mode, pastel in light mode, plain for grey pictures.
-  static Color colorOf(double? hue, {required bool dark}) {
-    if (hue == null) {
-      return dark ? const Color(0xFF1A1622) : const Color(0xFFFAFAFC);
-    }
-    return HSLColor.fromAHSL(1, hue % 360, dark ? 0.75 : 0.9, dark ? 0.33 : 0.84)
-        .toColor();
-  }
-
-  // contrast of at least 4.5 to 1
-  bool _clear(int p, Color tint, double amount, bool dark) {
-    final light = Color.fromARGB(255, _pixels[p], _pixels[p + 1], _pixels[p + 2]);
-    final glass = Color.lerp(light, tint, amount)!.computeLuminance();
-    return dark ? 1.05 / (glass + 0.05) >= 4.5 : (glass + 0.05) / 0.0575 >= 4.5;
   }
 }

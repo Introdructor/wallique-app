@@ -8,7 +8,7 @@ class WallpaperCard extends StatelessWidget {
   final String imageUrl;
   final String heroTag;
   final String title;
-  final String subtitle;
+  final String? subtitle;
 
   /// Set in swipeable decks, where the picture drifts inside the card.
   final double? shift;
@@ -18,7 +18,7 @@ class WallpaperCard extends StatelessWidget {
       required this.imageUrl,
       required this.heroTag,
       required this.title,
-      required this.subtitle,
+      this.subtitle,
       this.shift})
       : super(key: key);
 

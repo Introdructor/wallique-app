@@ -24,8 +24,7 @@ class CategoryBanner extends StatelessWidget {
         NamePill(
             imageUrl: imageUrl,
             name: name,
-            detail: count == 1 ? '1 wallpaper' : '$count wallpapers',
-            size: PillSize.medium),
+            detail: count == 1 ? '1 wallpaper' : '$count wallpapers'),
       ]),
     );
   }

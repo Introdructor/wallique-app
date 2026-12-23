@@ -49,8 +49,7 @@ class CategoryItemPage extends StatelessWidget {
       child: WallpaperCard(
           imageUrl: wall.thumbnail,
           heroTag: 'category$i',
-          title: wall.name,
-          subtitle: wall.author),
+          title: wall.name),
     );
   }
 }

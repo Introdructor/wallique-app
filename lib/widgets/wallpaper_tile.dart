@@ -51,7 +51,7 @@ class WallpaperGrid extends StatelessWidget {
             NamePill(
                 imageUrl: wall.thumbnail,
                 name: wall.name,
-                detail: wall.collections),
+                size: PillSize.small),
           ]),
         )));
       }),

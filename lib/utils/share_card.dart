@@ -34,7 +34,7 @@ class ShareCard {
     final icon = await _decode(
         (await rootBundle.load('assets/images/icon.png')).buffer.asUint8List(),
         200);
-    final hue = (await SoftPicture.of(wall.thumbnail))?.hue;
+    final hue = await SoftPicture.hueFor(wall.thumbnail);
 
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder)..scale(_scale);
