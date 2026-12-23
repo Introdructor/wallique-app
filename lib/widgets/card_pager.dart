@@ -11,6 +11,9 @@ class CardPager extends StatefulWidget {
   final int count;
   final double viewportFraction;
   final ValueChanged<int>? onPageChanged;
+
+  /// Follows the position while the cards slide.
+  final ValueNotifier<double>? position;
   final Widget Function(BuildContext context, int index, double shift)
       itemBuilder;
 
@@ -19,7 +22,8 @@ class CardPager extends StatefulWidget {
       required this.count,
       required this.itemBuilder,
       this.viewportFraction = 0.82,
-      this.onPageChanged})
+      this.onPageChanged,
+      this.position})
       : super(key: key);
 
   @override
@@ -29,6 +33,21 @@ class CardPager extends StatefulWidget {
 class _CardPagerState extends State<CardPager> {
   late final PageController _pages =
       PageController(viewportFraction: widget.viewportFraction);
+
+  @override
+  void initState() {
+    super.initState();
+    _pages.addListener(_follow);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _follow();
+    });
+  }
+
+  void _follow() {
+    if (_pages.hasClients && _pages.position.haveDimensions) {
+      widget.position?.value = _pages.page!;
+    }
+  }
 
   @override
   void dispose() {

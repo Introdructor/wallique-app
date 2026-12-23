@@ -12,7 +12,6 @@ import 'package:wallique/bloc/data_bloc.dart';
 import 'package:wallique/bloc/internet_bloc.dart';
 import 'package:wallique/bloc/sign_in_bloc.dart';
 import 'package:wallique/bloc/user_bloc.dart';
-import 'package:dots_indicator/dots_indicator.dart';
 import 'package:wallique/models/config_file.dart';
 import 'package:wallique/pages/category/category_page.dart';
 import 'package:wallique/pages/details_page.dart';
@@ -30,6 +29,7 @@ import 'package:wallique/widgets/drawer_widget.dart';
 import 'package:wallique/widgets/name_pill.dart';
 import 'package:wallique/widgets/profile_card.dart';
 import 'package:wallique/widgets/search_view.dart';
+import 'package:wallique/widgets/story_lines.dart';
 import 'package:wallique/widgets/tab_bar.dart';
 import 'dart:core';
 
@@ -46,7 +46,7 @@ class HomeTab extends StatefulWidget {
 }
 
 class _HomeTabState extends State<HomeTab> {
-  int listIndex = 0;
+  final _card = ValueNotifier<double>(0); // the card in front
   int currentPage = 0;
 
   Future getData() async {
@@ -66,6 +66,12 @@ class _HomeTabState extends State<HomeTab> {
     super.initState();
     getData();
     // initOneSignal();
+  }
+
+  @override
+  void dispose() {
+    _card.dispose();
+    super.dispose();
   }
 
   Widget _featured(Wallpaper i, double shift) {
@@ -166,8 +172,7 @@ class _HomeTabState extends State<HomeTab> {
                         : CardPager(
                             viewportFraction: 0.90,
                             count: db.allWallpapers.take(6).length,
-                            onPageChanged: (index) =>
-                                setState(() => listIndex = index),
+                            position: _card,
                             itemBuilder: (context, index, shift) =>
                                 _featured(db.allWallpapers[index], shift),
                           ),
@@ -176,21 +181,9 @@ class _HomeTabState extends State<HomeTab> {
                 //dots indicator
                 db.allWallpapers.isEmpty
                     ? const SizedBox.shrink()
-                    : Wave(depth: 1, child: DotsIndicator(
-                        dotsCount: db.allWallpapers.length < 6
-                            ? db.allWallpapers.length
-                            : 6,
-                        position: listIndex.toDouble(),
-                        decorator: DotsDecorator(
-                          activeColor: const Color(0xfff80759),
-                          color: Colors.grey,
-                          spacing: const EdgeInsets.all(3),
-                          size: const Size.square(6.0),
-                          activeSize: const Size(18.0, 6.0),
-                          activeShape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10.0)),
-                        ),
-                      )),
+                    : Wave(depth: 1, child: StoryLines(
+                        count: db.allWallpapers.take(6).length,
+                        page: _card)),
                 const Spacer(),
                 const SizedBox(height: 96), // room for the floating tab bar
                 // bottom navigation bar
