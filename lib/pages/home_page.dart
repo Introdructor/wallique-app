@@ -5,7 +5,6 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 // import 'package:onesignal_flutter/onesignal_flutter.dart';
 import 'package:provider/provider.dart';
-import 'package:shimmer/shimmer.dart';
 import 'package:wallique/utils/haptics.dart';
 import 'package:wallique/bloc/auto_bloc.dart';
 import 'package:wallique/bloc/data_bloc.dart';
@@ -31,6 +30,7 @@ import 'package:wallique/widgets/profile_card.dart';
 import 'package:wallique/widgets/search_view.dart';
 import 'package:wallique/widgets/story_lines.dart';
 import 'package:wallique/widgets/tab_bar.dart';
+import 'package:wallique/widgets/wallique_name.dart';
 import 'dart:core';
 
 import 'package:wallique/widgets/shimmer_loading_widget.dart';
@@ -125,15 +125,7 @@ class _HomeTabState extends State<HomeTab> {
                           icon: const Icon(FontAwesomeIcons.stream,
                               size: 20)),
                       const SizedBox(width: 8),
-                      Shimmer.fromColors(
-                          child: Text(Config().appName,
-                              style: const TextStyle(
-                                fontSize: 18,
-                                color: Colors.black,
-                                fontWeight: FontWeight.w800,
-                              )),
-                          baseColor: const Color(0xffbc4e9c),
-                          highlightColor: const Color(0xfff80759)),
+                      const WalliqueName(),
                       const Spacer(),
                       SearchIconButton(
                           onTap: () => Navigator.push(
