@@ -6,6 +6,7 @@ import 'package:wallique/models/wallpaper_model.dart';
 import 'package:wallique/utils/cached_network_image.dart';
 import 'package:wallique/utils/motion.dart';
 import 'package:wallique/widgets/category_picker.dart';
+import 'package:wallique/widgets/auto_icon.dart';
 import 'package:wallique/widgets/rich_glass.dart';
 import 'package:wallique/widgets/sliding_segments.dart';
 
@@ -136,8 +137,7 @@ class _AutoWallpaperPageState extends State<AutoWallpaperPage>
               decoration: BoxDecoration(
                   color: scheme.primary.withOpacity(0.18),
                   shape: BoxShape.circle),
-              child: Icon(Icons.autorenew_rounded,
-                  size: 22, color: scheme.primary),
+              child: const Center(child: AutoIcon()),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -270,7 +270,7 @@ class _AutoWallpaperPageState extends State<AutoWallpaperPage>
                     width: 17,
                     height: 17,
                     child: CircularProgressIndicator(strokeWidth: 2))
-                : const Icon(Icons.autorenew_rounded, size: 20),
+                : const AutoIcon(size: 22),
             label: Text(auto.changing ? 'Changing…' : 'Change now',
                 style: const TextStyle(
                     fontFamily: 'Poppins',
