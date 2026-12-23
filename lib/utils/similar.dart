@@ -4,15 +4,36 @@ import 'package:wallique/models/wallpaper_model.dart';
 
 enum Likeness { best, style, colours }
 
-/// How much of the picture two wallpapers have in the same colours, 0 to 100.
-int colourOverlap(Map<String, int>? a, Map<String, int>? b) {
+// Categories that go well together.
+const _families = [
+  {'Glows', 'Moonlight', 'Sceneries', 'Views', 'Spooky'},
+  {'Gradients', 'Mesh Gradients', 'Fluids', 'Glassmorphism', 'Pastels'},
+  {'Abstract', 'Shapes', 'Memphis', 'Waves', 'Fluids', '3D'},
+  {'Minimals', 'Amoled', 'Typography', 'Shapes'},
+  {'Flowers', 'Leaves', 'Pastels', 'Sceneries'},
+  {'Her', 'Gals', 'Cute Animals'},
+];
+
+bool _related(String? a, String? b) =>
+    _families.any((family) => family.contains(a) && family.contains(b));
+
+/// How alike the main colours of two wallpapers are, 0 to 100.
+int colourMatch(Map<String, int>? a, Map<String, int>? b) {
   if (a == null || b == null) return 0;
   var shared = 0;
   a.forEach((name, share) => shared += min(share, b[name] ?? 0));
-  return shared;
+  var total = 0;
+  for (final share in a.values.followedBy(b.values)) {
+    total += share;
+  }
+  return total == 0 ? 0 : 200 * shared ~/ total;
 }
 
 /// Wallpapers like [wall], closest first.
+///
+/// * style: its own category, newest first
+/// * colours: the same colours, whatever the category
+/// * best: its own and related categories, closest colours first
 List<Wallpaper> similarTo(
   Wallpaper wall,
   List<Wallpaper> all,
@@ -20,25 +41,34 @@ List<Wallpaper> similarTo(
   Likeness by,
 ) {
   final own = colours[wall.url];
+  final hasColours = own != null && own.isNotEmpty;
   final found = <(Wallpaper, int, int)>[];
   for (var i = 0; i < all.length; i++) {
     final other = all[i];
     if (other.url == wall.url) continue;
     final sameStyle = other.collections == wall.collections;
-    final overlap = colourOverlap(own, colours[other.url]);
+    final match = colourMatch(own, colours[other.url]);
     final int score;
     switch (by) {
       case Likeness.best:
-        if (!sameStyle && overlap < 45) continue;
-        score = overlap + (sameStyle ? 60 : 0);
+        final related =
+            !sameStyle && _related(other.collections, wall.collections);
+        if (!sameStyle && !related && match < 80) continue;
+        if (sameStyle && hasColours) {
+          score = match + 45;
+        } else if (sameStyle || related) {
+          score = match + 35;
+        } else {
+          score = match - 10;
+        }
         break;
       case Likeness.style:
         if (!sameStyle) continue;
-        score = overlap;
+        score = 0; // stays in the order of the list
         break;
       case Likeness.colours:
-        if (overlap < 25) continue;
-        score = overlap;
+        if (match < 30) continue;
+        score = match;
         break;
     }
     found.add((other, score, i));
