@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:wallique/bloc/data_bloc.dart';
 import 'package:wallique/pages/category/category_item_page.dart';
-import 'package:wallique/utils/cached_network_image.dart';
 import 'package:wallique/utils/motion.dart';
 import 'package:wallique/widgets/category_banner.dart';
 
@@ -43,7 +42,7 @@ class CategoryPage extends StatelessWidget {
                 CategoryItemPage(title: name, selectedCatagory: name)),
       ),
       child: CategoryBanner(
-        image: cachedImage(db.categories[i]['thumbnail']!),
+        imageUrl: db.categories[i]['thumbnail']!,
         name: name,
         count: db.allWallpapers.where((w) => w.collections == name).length,
       ),

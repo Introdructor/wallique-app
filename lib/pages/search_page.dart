@@ -4,7 +4,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wallique/bloc/data_bloc.dart';
 import 'package:wallique/pages/category/category_item_page.dart';
 import 'package:wallique/pages/no_data_page.dart';
-import 'package:wallique/utils/cached_network_image.dart';
 import 'package:wallique/utils/motion.dart';
 import 'package:wallique/widgets/category_banner.dart';
 import 'package:wallique/widgets/search_view.dart';
@@ -129,7 +128,7 @@ class _SearchPageState extends State<SearchPage> {
                               title: name, selectedCatagory: name)));
                 },
                 child: CategoryBanner(
-                  image: cachedImage(db.categories[i]['thumbnail']!),
+                  imageUrl: db.categories[i]['thumbnail']!,
                   name: name,
                   count: db.allWallpapers
                       .where((w) => w.collections == name)

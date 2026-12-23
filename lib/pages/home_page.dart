@@ -25,6 +25,7 @@ import 'package:wallique/pages/search_page.dart';
 import 'package:wallique/utils/motion.dart';
 import 'package:wallique/utils/resume.dart';
 import 'package:wallique/widgets/drawer_widget.dart';
+import 'package:wallique/widgets/name_pill.dart';
 import 'package:wallique/widgets/profile_card.dart';
 import 'package:wallique/widgets/search_view.dart';
 import 'package:wallique/widgets/tab_bar.dart';
@@ -66,8 +67,6 @@ class _HomeTabState extends State<HomeTab> {
   }
 
   Widget _featured(Wallpaper i, double shift) {
-    const style = TextStyle(
-        decoration: TextDecoration.none, color: Colors.white, fontSize: 14);
     return GestureDetector(
       onTap: () => Navigator.push(context,
           MaterialPageRoute(builder: (context) => DetailsPage(wallpaper: i))),
@@ -79,18 +78,12 @@ class _HomeTabState extends State<HomeTab> {
               tag: i.name,
               child: ParallaxImage(
                   url: i.thumbnail, shift: shift, radius: 20)),
-          Positioned(
-            left: 30,
-            right: 30,
-            bottom: 30,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(i.collections, style: style),
-                Text(i.name, style: style.copyWith(fontSize: 25)),
-              ],
-            ),
-          ),
+          NamePill(
+              imageUrl: i.thumbnail,
+              name: i.name,
+              detail: i.collections,
+              shift: shift,
+              size: PillSize.large),
         ]),
       ),
     );

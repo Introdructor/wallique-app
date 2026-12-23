@@ -67,6 +67,8 @@ class _CardPagerState extends State<CardPager> {
 
 /// Rounded picture, slightly larger than its frame so it has room to move.
 class ParallaxImage extends StatelessWidget {
+  static const zoom = 1.22;
+
   final String url;
   final double shift;
   final double radius;
@@ -87,7 +89,7 @@ class ParallaxImage extends StatelessWidget {
         child: FractionalTranslation(
           translation: Offset(shift, 0),
           child: Transform.scale(
-            scale: 1.22,
+            scale: zoom,
             child: CachedNetworkImage(
               imageUrl: url,
               memCacheWidth: 540,
