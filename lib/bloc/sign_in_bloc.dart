@@ -96,10 +96,22 @@ class SignInBloc extends ChangeNotifier {
     notifyListeners();
   }
 
-  // clear all data
+  // Forgets the account. Theme, vibration and what was already asked belong to
+  // the phone, so those stay.
   Future clearAllData() async {
     final SharedPreferences sp = await SharedPreferences.getInstance();
-    sp.clear();
+    for (final key in const [
+      'signed_in',
+      'guest_user',
+      'name',
+      'email',
+      'image_url',
+      'uid',
+      'recent_searches',
+      'last_place',
+    ]) {
+      await sp.remove(key);
+    }
   }
 
   // checking whether user exists

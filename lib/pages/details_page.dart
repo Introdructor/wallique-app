@@ -1,23 +1,12 @@
-import 'package:wallique/utils/haptics.dart';
-import 'package:wallique/widgets/done_dialog.dart';
-import 'package:wallique/widgets/glass_dialog.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
-import 'package:gal/gal.dart';
-import 'package:wallique/utils/motion.dart';
-import 'package:wallique/utils/wall_adjust.dart';
-import 'package:wallique/utils/wallpaper_setter.dart';
-import 'package:wallique/widgets/dial.dart';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:wallique/widgets/glass.dart';
-import 'package:wallique/widgets/glass_button.dart';
-import 'package:wallique/widgets/screen_preview.dart';
-import 'package:wallique/widgets/sliding_segments.dart';
 import 'package:flutter/services.dart';
-
+import 'package:gal/gal.dart';
 import 'package:provider/provider.dart';
 
 import 'package:wallique/bloc/data_bloc.dart';
@@ -28,10 +17,21 @@ import 'package:wallique/models/config_file.dart';
 import 'package:wallique/models/wallpaper_model.dart' as WALL;
 import 'package:wallique/pages/no_internet_page.dart';
 import 'package:wallique/utils/cached_network_image.dart';
+import 'package:wallique/utils/haptics.dart';
+import 'package:wallique/utils/motion.dart';
 import 'package:wallique/utils/resume.dart';
 import 'package:wallique/utils/share_card.dart';
 import 'package:wallique/utils/similar.dart';
+import 'package:wallique/utils/wall_adjust.dart';
+import 'package:wallique/utils/wallpaper_setter.dart';
+import 'package:wallique/widgets/dial.dart';
+import 'package:wallique/widgets/done_dialog.dart';
+import 'package:wallique/widgets/glass.dart';
+import 'package:wallique/widgets/glass_button.dart';
+import 'package:wallique/widgets/glass_dialog.dart';
+import 'package:wallique/widgets/screen_preview.dart';
 import 'package:wallique/widgets/similar_sheet.dart';
+import 'package:wallique/widgets/sliding_segments.dart';
 
 class DetailsPage extends StatefulWidget {
   final WALL.Wallpaper? wallpaper;
@@ -87,7 +87,8 @@ class _DetailsPageState extends State<DetailsPage> {
   // Picks up to five distinct, common colours from a tiny copy of the image.
   void _loadPalette() {
     final stream = ResizeImage(
-            CachedNetworkImageProvider(widget.wallpaper!.thumbnail),
+            CachedNetworkImageProvider(widget.wallpaper!.thumbnail,
+                cacheManager: CustomCacheManager.instance),
             width: 48)
         .resolve(ImageConfiguration.empty);
     late final ImageStreamListener listener;
@@ -472,6 +473,7 @@ class _DetailsPageState extends State<DetailsPage> {
           tag: widget.wallpaper!.name,
           child: CachedNetworkImage(
             imageUrl: widget.wallpaper!.thumbnail,
+            cacheManager: CustomCacheManager.instance,
             memCacheWidth: 540,
             fit: BoxFit.cover,
             placeholder: (_, __) => const SizedBox.shrink(),
@@ -811,14 +813,13 @@ class _DetailsPageState extends State<DetailsPage> {
     }
   }
 
-  // setting wallpaper for
-  //home lock and both screens
   // The page may be gone by the time a download finishes.
   @override
   void setState(VoidCallback fn) {
     if (mounted) super.setState(fn);
   }
 
+  // for the home screen, the lock screen or both
   void _applyWallpaper({bool home = false, bool lock = false}) {
     if (Platform.isIOS) {
       setState(() => altProgress = "iOS is not supported");

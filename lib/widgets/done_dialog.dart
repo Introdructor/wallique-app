@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:wallique/utils/cached_network_image.dart';
 import 'package:wallique/widgets/glass_button.dart';
 
 const _cardRadius = BorderRadius.all(Radius.circular(34));
@@ -215,6 +216,8 @@ class _Art extends StatelessWidget {
         children: [
           CachedNetworkImage(
               imageUrl: image,
+              cacheManager: CustomCacheManager.instance,
+              memCacheWidth: 540,
               fit: BoxFit.cover,
               errorWidget: (_, __, ___) => const SizedBox.shrink()),
           if (overlay != null) overlay,

@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
-// import 'package:onesignal_flutter/onesignal_flutter.dart';
 import 'package:provider/provider.dart';
 import 'package:wallique/utils/haptics.dart';
 import 'package:wallique/bloc/auto_bloc.dart';
@@ -31,7 +30,6 @@ import 'package:wallique/widgets/search_view.dart';
 import 'package:wallique/widgets/story_lines.dart';
 import 'package:wallique/widgets/tab_bar.dart';
 import 'package:wallique/widgets/wallique_name.dart';
-import 'dart:core';
 
 import 'package:wallique/widgets/shimmer_loading_widget.dart';
 
@@ -47,25 +45,16 @@ class HomeTab extends StatefulWidget {
 
 class _HomeTabState extends State<HomeTab> {
   final _card = ValueNotifier<double>(0); // the card in front
-  int currentPage = 0;
 
   Future getData() async {
-    Future.delayed(const Duration(milliseconds: 0)).then((value) {
-      final sb = context.read<SignInBloc>();
-      final db = context.read<DataBloc>();
-      sb.getDataFromSP();
-    });
+    await Future.delayed(Duration.zero);
+    if (mounted) context.read<SignInBloc>().getDataFromSP();
   }
-
-  // initOneSignal() {
-  //   OneSignal.shared.setAppId(Config().oneSignalAppId);
-  // }
 
   @override
   void initState() {
     super.initState();
     getData();
-    // initOneSignal();
   }
 
   @override
@@ -102,7 +91,6 @@ class _HomeTabState extends State<HomeTab> {
     // our bloc
     final internetbloc = context.watch<InternetBloc>();
     double h = MediaQuery.of(context).size.height;
-    double w = MediaQuery.of(context).size.width;
 
     // blocs
     final db = context.watch<DataBloc>();
@@ -170,7 +158,7 @@ class _HomeTabState extends State<HomeTab> {
                           ),
                   ),
                 ])),
-                //dots indicator
+                // which card is in front
                 db.allWallpapers.isEmpty
                     ? const SizedBox.shrink()
                     : Wave(depth: 1, child: StoryLines(
@@ -178,7 +166,6 @@ class _HomeTabState extends State<HomeTab> {
                         page: _card)),
                 const Spacer(),
                 const SizedBox(height: 96), // room for the floating tab bar
-                // bottom navigation bar
               ]),
             ));
   }

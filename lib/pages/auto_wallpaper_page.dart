@@ -277,7 +277,7 @@ class _AutoWallpaperPageState extends State<AutoWallpaperPage>
                   style: const TextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 14,
-                    fontWeight: FontWeight.w600)),
+                      fontWeight: FontWeight.w600)),
             ]),
           ),
         ),
