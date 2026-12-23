@@ -247,11 +247,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(picture, findsNothing);
     expect(find.text('page'), findsOneWidget);
-    // pages have no colour of their own, so this has to lie below them
-    expect(
-        find.ancestor(
-            of: find.text('page'), matching: find.byType(AppBackground)),
-        findsOneWidget);
 
     tester.state<NavigatorState>(find.byType(Navigator)).pop();
     await tester.pump();
@@ -480,6 +475,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('first'), findsOneWidget);
     expect(find.text('second'), findsNothing);
+    // pages have no colour of their own, so this has to lie below them
+    expect(
+        find.ancestor(
+            of: find.text('first'), matching: find.byType(AppBackground)),
+        findsOneWidget);
     growInto<void>(home, const Text('news'), fromHere: false);
     await tester.pumpAndSettle();
     expect(find.text('news'), findsOneWidget);
