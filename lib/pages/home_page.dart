@@ -70,8 +70,7 @@ class _HomeTabState extends State<HomeTab> {
       onTap: () => Navigator.push(context,
           MaterialPageRoute(builder: (context) => DetailsPage(wallpaper: i))),
       child: Padding(
-        padding:
-            const EdgeInsets.only(left: 10, right: 10, top: 10, bottom: 50),
+        padding: const EdgeInsets.only(left: 10, right: 10, top: 10),
         child: Stack(fit: StackFit.expand, children: [
           Hero(
               tag: i.name,
@@ -92,7 +91,6 @@ class _HomeTabState extends State<HomeTab> {
   Widget build(BuildContext context) {
     // our bloc
     final internetbloc = context.watch<InternetBloc>();
-    double h = MediaQuery.of(context).size.height;
 
     // blocs
     final db = context.watch<DataBloc>();
@@ -145,10 +143,10 @@ class _HomeTabState extends State<HomeTab> {
                       ),
                       const SizedBox(width: 10)
                     ]))),
-                // carousel effect
-                Wave(depth: 0.5, child: Stack(children: <Widget>[
-                  SizedBox(
-                    height: h * 0.68,
+                // the cards take all the height that is left
+                Expanded(
+                  child: Wave(
+                    depth: 0.5,
                     child: db.allWallpapers.isEmpty
                         ? const ShimmerLoadingWidget()
                         : CardPager(
@@ -159,15 +157,16 @@ class _HomeTabState extends State<HomeTab> {
                                 _featured(db.allWallpapers[index], shift),
                           ),
                   ),
-                ])),
+                ),
+                const SizedBox(height: 12),
                 // which card is in front
-                db.allWallpapers.isEmpty
-                    ? const SizedBox.shrink()
-                    : Wave(depth: 1, child: StoryLines(
-                        count: db.allWallpapers.take(6).length,
-                        page: _card)),
-                const Spacer(),
-                const SizedBox(height: 96), // room for the floating tab bar
+                Wave(
+                  depth: 1,
+                  child: StoryLines(
+                      count: db.allWallpapers.take(6).length, page: _card),
+                ),
+                // the floating tab bar (68) and the same gap as above the lines
+                const SizedBox(height: 80),
               ]),
             ));
   }

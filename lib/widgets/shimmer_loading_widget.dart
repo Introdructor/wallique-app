@@ -10,8 +10,7 @@ class ShimmerLoadingWidget extends StatelessWidget {
         child: Stack(
           children: <Widget>[
             Container(
-                margin: const EdgeInsets.only(
-                    top: 10, left: 10, right: 10, bottom: 50),
+                margin: const EdgeInsets.only(top: 10, left: 10, right: 10),
                 width: double.infinity,
                 decoration: BoxDecoration(
                   color: Colors.black12,
