@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -25,6 +26,7 @@ import 'package:wallique/utils/news.dart';
 import 'package:wallique/utils/resume.dart';
 import 'package:wallique/widgets/drawer_widget.dart';
 import 'package:wallique/widgets/name_pill.dart';
+import 'package:wallique/widgets/pull_to_refresh.dart';
 import 'package:wallique/widgets/search_view.dart';
 import 'package:wallique/widgets/story_lines.dart';
 import 'package:wallique/widgets/tab_bar.dart';
@@ -62,6 +64,22 @@ class _HomeTabState extends State<HomeTab> {
     super.dispose();
   }
 
+  /// Looks for new wallpapers and tells what came of it.
+  Future<String> _refresh() async {
+    final db = context.read<DataBloc>();
+    List<String> urls() => [for (final wall in db.allWallpapers) wall.url];
+    final before = urls();
+    if (!await db.refresh()) return 'Could not refresh, try again';
+    final after = urls();
+    final added = after.toSet().difference(before.toSet()).length;
+    if (before.isNotEmpty && added > 0) {
+      return added == 1 ? '1 new wallpaper' : '$added new wallpapers';
+    }
+    return listEquals(before, after)
+        ? "You're up to date"
+        : 'Wallpapers updated'; // moved, removed or loaded for the first time
+  }
+
   Widget _featured(Wallpaper i, double shift) {
     return GestureDetector(
       onTap: () => Navigator.push(context,
@@ -96,54 +114,57 @@ class _HomeTabState extends State<HomeTab> {
         ? const NoInternetPage()
         : Scaffold(
             body: SafeArea(
-              child: Column(children: <Widget>[
-                // navigation bar
-                Wave(depth: 0, child: Container(
-                    padding: const EdgeInsets.only(left: 8, right: 10),
-                    alignment: Alignment.centerLeft,
-                    height: 70,
-                    child: Row(children: <Widget>[
-                      IconButton(
-                          onPressed: () {
-                            homeScaffoldKey.currentState!.openDrawer();
-                          },
-                          icon: const Icon(FontAwesomeIcons.stream,
-                              size: 20)),
-                      const SizedBox(width: 8),
-                      const WalliqueName(),
-                      const Spacer(),
-                      SearchIconButton(
-                          onTap: () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                  builder: (_) => const SearchPage()))),
-                      const SizedBox(width: 10)
-                    ]))),
-                // the cards take all the height that is left
-                Expanded(
-                  child: Wave(
-                    depth: 0.5,
-                    child: db.allWallpapers.isEmpty
-                        ? const ShimmerLoadingWidget()
-                        : CardPager(
-                            viewportFraction: 0.90,
-                            count: db.allWallpapers.take(6).length,
-                            position: _card,
-                            itemBuilder: (context, index, shift) =>
-                                _featured(db.allWallpapers[index], shift),
-                          ),
+              child: PullToRefresh(
+                onRefresh: _refresh,
+                child: Column(children: <Widget>[
+                  // navigation bar
+                  Wave(depth: 0, child: Container(
+                      padding: const EdgeInsets.only(left: 8, right: 10),
+                      alignment: Alignment.centerLeft,
+                      height: 70,
+                      child: Row(children: <Widget>[
+                        IconButton(
+                            onPressed: () {
+                              homeScaffoldKey.currentState!.openDrawer();
+                            },
+                            icon: const Icon(FontAwesomeIcons.stream,
+                                size: 20)),
+                        const SizedBox(width: 8),
+                        const WalliqueName(),
+                        const Spacer(),
+                        SearchIconButton(
+                            onTap: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                    builder: (_) => const SearchPage()))),
+                        const SizedBox(width: 10)
+                      ]))),
+                  // the cards take all the height that is left
+                  Expanded(
+                    child: Wave(
+                      depth: 0.5,
+                      child: db.allWallpapers.isEmpty
+                          ? const ShimmerLoadingWidget()
+                          : CardPager(
+                              viewportFraction: 0.90,
+                              count: db.allWallpapers.take(6).length,
+                              position: _card,
+                              itemBuilder: (context, index, shift) =>
+                                  _featured(db.allWallpapers[index], shift),
+                            ),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                // which card is in front
-                Wave(
-                  depth: 1,
-                  child: StoryLines(
-                      count: db.allWallpapers.take(6).length, page: _card),
-                ),
-                // the floating tab bar (68) and the same gap as above the lines
-                const SizedBox(height: 80),
-              ]),
+                  const SizedBox(height: 12),
+                  // which card is in front
+                  Wave(
+                    depth: 1,
+                    child: StoryLines(
+                        count: db.allWallpapers.take(6).length, page: _card),
+                  ),
+                  // the floating tab bar (68) and the same gap as above the lines
+                  const SizedBox(height: 80),
+                ]),
+              ),
             ));
   }
 }

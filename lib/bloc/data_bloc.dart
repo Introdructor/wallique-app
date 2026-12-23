@@ -19,10 +19,35 @@ class DataBloc extends ChangeNotifier with WidgetsBindingObserver {
     _getColours();
   }
 
+  static const _repo = 'Introdructor/wallique_json';
+
+  // GitHub hands out an old list for up to five minutes. Asking for the newest
+  // version by its number gets around that; if it cannot say which one that is,
+  // the usual address has to do.
+  static Future<String> _newest() async {
+    try {
+      final response = await http.get(
+          Uri.parse('https://api.github.com/repos/$_repo/commits/wallique'),
+          headers: {
+            'Accept': 'application/vnd.github.sha'
+          }).timeout(const Duration(seconds: 4));
+      final version = response.body.trim();
+      if (response.statusCode == 200 && version.length == 40) return version;
+    } catch (_) {
+      // the usual address below
+    }
+    return 'wallique';
+  }
+
+  Future<String> _version = _newest();
+
+  Future<http.Response> _file(String name) async => http.get(Uri.parse(
+      'https://raw.githubusercontent.com/$_repo/${await _version}/$name'));
+
   DateTime _asked = DateTime.now();
 
   // Android can keep the app open for days, so coming back to it looks for new
-  // wallpapers too. GitHub hands out the same list for five minutes anyway.
+  // wallpapers too, but not each time someone switches apps for a moment.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
@@ -43,8 +68,7 @@ class DataBloc extends ChangeNotifier with WidgetsBindingObserver {
   // Search simply hides its colours if this list cannot be read.
   Future<void> _getColours() async {
     try {
-      final response = await http.get(Uri.parse(
-          'https://raw.githubusercontent.com/Introdructor/wallique_json/wallique/colors.json'));
+      final response = await _file('colors.json');
       if (response.statusCode != 200) return;
       final data = await compute(_read, response.body) as Map<String, dynamic>;
       _colours = data.map(
@@ -61,14 +85,17 @@ class DataBloc extends ChangeNotifier with WidgetsBindingObserver {
   final List<Map<String, String>> _categories = [];
   List<Map<String, String>> get categories => _categories;
 
-  /// Fetches the list again; keeps the current one if that fails.
-  Future<void> refresh() async {
+  /// Fetches the list again. False, and still the current one, if that fails.
+  Future<bool> refresh() async {
     _asked = DateTime.now();
+    _version = _newest();
     try {
       await getWallpapers().timeout(const Duration(seconds: 20));
-      await _getColours().timeout(const Duration(seconds: 20));
+      _getColours(); // only search needs these, so nobody waits for them
+      return true;
     } catch (e) {
       if (kDebugMode) print('Could not refresh: $e');
+      return false;
     }
   }
 
@@ -88,9 +115,7 @@ class DataBloc extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> getWallpapers() async {
-    final response = await http.get(
-        Uri.parse('https://raw.githubusercontent.com/Introdructor/wallique_json/wallique/wallique.json')
-    );
+    final response = await _file('wallique.json');
 
     if (kDebugMode) {
       print("Wallpapers reponse : ${response.body}");
