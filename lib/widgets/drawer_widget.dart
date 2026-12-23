@@ -311,7 +311,7 @@ class _AppearanceState extends State<_Appearance>
           label: 'Theme',
           trailing: Container(
             key: _choices,
-            width: 116,
+            width: 130,
             padding: const EdgeInsets.all(3),
             decoration: BoxDecoration(
               color: scheme.onSurface.withOpacity(0.07),
