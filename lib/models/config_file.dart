@@ -7,7 +7,7 @@ class Config {
   // app name and hashtag
   final String hashTag = "#wallique";
   final String appName = "Wallique";
-  final String appVersion = "1.0";
+  final String appVersion = "1.2.0";
   //id
   final String iOSAppId = '123456';
   final String packageName = 'dev.introdructor.wallique.app';
