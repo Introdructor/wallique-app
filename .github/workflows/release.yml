@@ -1,4 +1,4 @@
-name: Release APK
+name: Release
 on:
   push:
     tags: ['v*']
@@ -33,13 +33,20 @@ jobs:
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
           test -s android/app/upload-keystore.jks
       - run: flutter pub get
-      - name: Build signed release APK
+      - name: Build signed APK and AAB
         env:
           KEYSTORE_PATH: upload-keystore.jks
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: flutter build apk --release
+        run: flutter build apk --release && flutter build appbundle --release
+      # for the Play Console: download it from the page of this run
+      - uses: actions/upload-artifact@v4
+        with:
+          name: play-store
+          path: |
+            build/app/outputs/bundle/release/app-release.aab
+            pubspec.lock
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -49,7 +56,7 @@ jobs:
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" "wallique-$GITHUB_REF_NAME.apk" --clobber
           else
-            gh release create "$GITHUB_REF_NAME" "wallique-$GITHUB_REF_NAME.apk" --title "Wallique $GITHUB_REF_NAME" --generate-notes
+            gh release create "$GITHUB_REF_NAME" "wallique-$GITHUB_REF_NAME.apk" --title "Wallique ${GITHUB_REF_NAME#v}" --notes-file store/release-notes.md
           fi
       - name: Remove signing keystore
         if: always()
