@@ -151,7 +151,12 @@ class MainActivity : FlutterActivity() {
         newsChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "wallique/news")
         newsChannel?.setMethodCallHandler { call, result ->
             when (call.method) {
-                "state" -> result.success(NewWallpapers.isOn(applicationContext))
+                "state" -> {
+                    val on = NewWallpapers.isOn(applicationContext)
+                    // also for people who said yes before there were pushes
+                    if (on) NewWallpapers.follow(true)
+                    result.success(on)
+                }
                 "turn" -> turnNews(call.arguments == true, result)
                 "seen" -> {
                     val list = call.arguments as String

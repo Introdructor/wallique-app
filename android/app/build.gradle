@@ -49,4 +49,7 @@ flutter { source "../.." }
 dependencies {
     implementation "androidx.work:work-runtime:2.10.1"
     implementation "androidx.core:core:1.13.1"
+    // the same version as firebase_core uses
+    implementation platform("com.google.firebase:firebase-bom:34.19.0")
+    implementation "com.google.firebase:firebase-messaging"
 }

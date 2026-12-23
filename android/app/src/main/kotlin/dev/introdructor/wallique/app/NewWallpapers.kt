@@ -15,12 +15,18 @@ import android.graphics.Rect
 import android.os.Build
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
+import androidx.work.Data
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequest
 import androidx.work.PeriodicWorkRequest
 import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
+import com.google.firebase.messaging.FirebaseMessaging
+import com.google.firebase.messaging.FirebaseMessagingService
+import com.google.firebase.messaging.RemoteMessage
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -32,8 +38,9 @@ import java.util.concurrent.TimeUnit
 import kotlin.math.max
 
 /**
- * Looks at the wallpaper list once a day and tells about new ones, with all of
- * them in one notification. The app marks what it has shown as known.
+ * Tells about new wallpapers, with all of them in one notification. A push from
+ * the admin app makes it look at the list; it also looks once a day by itself,
+ * for phones a push does not reach. The app marks what it has shown as known.
  */
 object NewWallpapers {
     const val OPEN = "new_wallpapers" // addresses of the pictures to open
@@ -41,8 +48,10 @@ object NewWallpapers {
     private const val WORK = "new_wallpapers"
     private const val CHANNEL = "new_wallpapers"
     private const val ID = 1
-    private const val LIST =
-        "https://raw.githubusercontent.com/Introdructor/wallique_json/wallique/wallique.json"
+    const val VERSION = "version"
+    private const val NOW = "new_wallpapers_now"
+    private const val TOPIC = "new_wallpapers"
+    private const val LISTS = "https://raw.githubusercontent.com/Introdructor/wallique_json"
 
     private fun prefs(context: Context): SharedPreferences =
         context.getSharedPreferences("new_wallpapers", Context.MODE_PRIVATE)
@@ -56,8 +65,10 @@ object NewWallpapers {
 
     fun turn(context: Context, on: Boolean) {
         prefs(context).edit().putBoolean("on", on).apply()
+        follow(on)
         val work = WorkManager.getInstance(context)
         if (!on) {
+            work.cancelUniqueWork(NOW)
             work.cancelUniqueWork(WORK)
             return
         }
@@ -73,12 +84,32 @@ object NewWallpapers {
             .setInitialDelay(
                 ten.timeInMillis - System.currentTimeMillis(), TimeUnit.MILLISECONDS
             )
-            .setConstraints(
-                Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
-            )
+            .setConstraints(online())
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.MINUTES)
             .build()
         work.enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.KEEP, request)
+    }
+
+    private fun online() =
+        Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+
+    /** Pushes only reach phones that follow the topic. Asking again is harmless. */
+    fun follow(on: Boolean) {
+        val messaging = FirebaseMessaging.getInstance()
+        messaging.isAutoInitEnabled = on
+        if (on) messaging.subscribeToTopic(TOPIC) else messaging.unsubscribeFromTopic(TOPIC)
+    }
+
+    /** A push came in. [version] is the list that has the new wallpapers. */
+    fun checkNow(context: Context, version: String?) {
+        if (!isOn(context)) return
+        val request = OneTimeWorkRequest.Builder(NewWallpapersWorker::class.java)
+            .setInputData(Data.Builder().putString(VERSION, version).build())
+            .setConstraints(online())
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 1, TimeUnit.MINUTES)
+            .build()
+        WorkManager.getInstance(context)
+            .enqueueUniqueWork(NOW, ExistingWorkPolicy.REPLACE, request)
     }
 
     fun dismiss(context: Context) = manager(context).cancel(ID)
@@ -108,10 +139,12 @@ object NewWallpapers {
 
     /** Throws an [IOException] when the connection fails, to try again later. */
     @Synchronized
-    fun check(context: Context) {
+    fun check(context: Context, version: String?) {
         if (!isOn(context)) return
+        // the usual address can be five minutes behind
+        val from = version?.takeIf { it.matches(Regex("[0-9a-f]{40}")) } ?: "wallique"
         val list = try {
-            JSONArray(String(read(LIST)))
+            JSONArray(String(read("$LISTS/$from/wallique.json")))
         } catch (e: JSONException) {
             return
         }
@@ -247,10 +280,23 @@ object NewWallpapers {
 class NewWallpapersWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     override fun doWork(): Result {
         try {
-            NewWallpapers.check(applicationContext)
+            NewWallpapers.check(
+                applicationContext, inputData.getString(NewWallpapers.VERSION)
+            )
         } catch (e: IOException) {
             if (runAttemptCount < 4) return Result.retry()
         }
         return Result.success()
+    }
+}
+
+class PushService : FirebaseMessagingService() {
+    override fun onMessageReceived(message: RemoteMessage) {
+        NewWallpapers.checkNow(applicationContext, message.data[NewWallpapers.VERSION])
+    }
+
+    // A new address for this phone does not follow anything yet.
+    override fun onNewToken(token: String) {
+        if (NewWallpapers.isOn(applicationContext)) NewWallpapers.follow(true)
     }
 }
