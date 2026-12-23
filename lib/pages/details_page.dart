@@ -463,9 +463,24 @@ class _DetailsPageState extends State<DetailsPage> {
         child: child,
       );
 
+  Widget? _picture;
+  int _pictureHeight = 0;
+
   // The thumbnail shows at once, then the full-quality file fades in over it.
+  // Kept as it is while the dial or a finger moves it.
   Widget _wallpaper() {
-    final media = MediaQuery.of(context);
+    // Sharp on this screen, without decoding more than it can show.
+    final height = (MediaQuery.sizeOf(context).height *
+            MediaQuery.devicePixelRatioOf(context))
+        .round();
+    if (_picture == null || height != _pictureHeight) {
+      _pictureHeight = height;
+      _picture = RepaintBoundary(child: _load(height));
+    }
+    return _picture!;
+  }
+
+  Widget _load(int height) {
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -484,8 +499,7 @@ class _DetailsPageState extends State<DetailsPage> {
         CachedNetworkImage(
           imageUrl: widget.wallpaper!.url,
           cacheManager: fullWallpapers,
-          // Sharp on this screen, without decoding more than it can show.
-          memCacheHeight: (media.size.height * media.devicePixelRatio).round(),
+          memCacheHeight: height,
           fit: BoxFit.cover,
           filterQuality: FilterQuality.medium,
           fadeInDuration: const Duration(milliseconds: 450),
@@ -635,12 +649,21 @@ class _DetailsPageState extends State<DetailsPage> {
     ));
   }
 
+  List<WALL.Wallpaper> _similar = [];
+  (int, Map<String, Map<String, int>>)? _similarOf;
+
   Widget _similarRow() {
     final db = context.watch<DataBloc>();
-    final first = similarTo(widget.wallpaper!, db.allWallpapers, db.colours,
-            Likeness.best)
-        .take(3)
-        .toList();
+    // only again when the lists have changed, not for every step of the dial
+    final lists = (db.allWallpapers.length, db.colours);
+    if (_similarOf != lists) {
+      _similarOf = lists;
+      _similar = similarTo(widget.wallpaper!, db.allWallpapers, db.colours,
+              Likeness.best)
+          .take(3)
+          .toList();
+    }
+    final first = _similar;
     if (first.isEmpty) return const SizedBox.shrink();
     return Semantics(
       button: true,
@@ -886,15 +909,25 @@ class _DetailsPageState extends State<DetailsPage> {
     ]);
   }
 
+  Stream<DocumentSnapshot>? _account;
+  String? _accountOf;
+
+  // One connection for the whole page, instead of a new one at every redraw.
+  Stream<DocumentSnapshot> _accountFor(String uid) {
+    if (_account == null || _accountOf != uid) {
+      _accountOf = uid;
+      _account =
+          FirebaseFirestore.instance.collection('users').doc(uid).snapshots();
+    }
+    return _account!;
+  }
+
   // building the love icons
   Widget _buildLoveIcons(userId) {
     final sb = context.watch<SignInBloc>();
     if (!sb.guestUser && userId != null) {
-      return StreamBuilder(
-          stream: FirebaseFirestore.instance
-              .collection('users')
-              .doc(userId)
-              .snapshots(),
+      return StreamBuilder<DocumentSnapshot>(
+          stream: _accountFor(userId),
           builder: (context, AsyncSnapshot<DocumentSnapshot> snap) {
             if (!snap.hasData) {
               return Icon(Icons.favorite, color: Colors.white70);

@@ -35,7 +35,10 @@ class _AutoWallpaperPageState extends State<AutoWallpaperPage>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    context.read<AutoBloc>().reload();
+    // after the page has slid in
+    Future.delayed(const Duration(milliseconds: 500), () {
+      if (mounted) context.read<AutoBloc>().reload();
+    });
   }
 
   @override
@@ -170,13 +173,15 @@ class _AutoWallpaperPageState extends State<AutoWallpaperPage>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 18),
-        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          _screen(auto.now, 'Now'),
-          const SizedBox(width: 14),
-          _screen(auto.next, 'Next', big: true),
-          const SizedBox(width: 14),
-          _screen(auto.later, 'Later'),
-        ]),
+        RepaintBoundary(
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            _screen(auto.now, 'Now'),
+            const SizedBox(width: 14),
+            _screen(auto.next, 'Next', big: true),
+            const SizedBox(width: 14),
+            _screen(auto.later, 'Later'),
+          ]),
+        ),
         _heading('Choose from'),
         _segments(
             const ['Saved', 'Categories', 'All'],

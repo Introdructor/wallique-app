@@ -90,8 +90,8 @@ class _WaveScope extends InheritedWidget {
       controller != old.controller || page != old.page;
 }
 
-/// One page of a [PageView]. While swiping it shrinks and fades a little, and
-/// the [Wave]s inside it ripple. It also stays alive when out of sight.
+/// One page of a [PageView]. While swiping it shrinks a little, and the [Wave]s
+/// inside it ripple. It also stays alive when out of sight.
 class WavyPage extends StatefulWidget {
   final PageController controller;
   final int page;
@@ -120,13 +120,11 @@ class _WavyPageState extends State<WavyPage>
       page: widget.page,
       child: AnimatedBuilder(
         animation: widget.controller,
-        child: widget.child,
+        child: RepaintBoundary(child: widget.child),
         builder: (context, child) {
           final away = _offsetOf(widget.controller, widget.page).abs();
-          return Opacity(
-            opacity: 1 - away * 0.5,
-            child: Transform.scale(scale: 1 - away * 0.06, child: child),
-          );
+          // no fading: that would draw two whole screens twice in every frame
+          return Transform.scale(scale: 1 - away * 0.06, child: child);
         },
       ),
     );

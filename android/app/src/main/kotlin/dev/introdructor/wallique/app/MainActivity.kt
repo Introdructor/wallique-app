@@ -1,6 +1,5 @@
 package `dev`.introdructor.wallique.app
 
-import android.app.WallpaperManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -13,6 +12,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.FlutterEngineCache
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import java.util.concurrent.Executors
 import kotlin.concurrent.thread
 
 class MainActivity : FlutterActivity() {
@@ -25,6 +25,38 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun shouldDestroyEngineWithHost() = false
+
+    private fun answer(result: MethodChannel.Result, work: () -> Any?) {
+        background.execute {
+            try {
+                val value = work()
+                runOnUiThread { result.success(value) }
+            } catch (e: Exception) {
+                runOnUiThread { result.error("auto", e.message, null) }
+            }
+        }
+    }
+
+    // Many phones keep apps at 60 Hz unless they ask for more. This asks for the
+    // fastest rate the screen has at its present size: 90, 120, 144 Hz or other.
+    private fun useFastestScreen() {
+        @Suppress("DEPRECATION")
+        val screen = (if (Build.VERSION.SDK_INT >= 30) display else windowManager.defaultDisplay)
+            ?: return
+        val now = screen.mode
+        val best = screen.supportedModes
+            .filter { it.physicalWidth == now.physicalWidth && it.physicalHeight == now.physicalHeight }
+            .maxByOrNull { it.refreshRate } ?: return
+        val look = window.attributes
+        if (look.preferredDisplayModeId == best.modeId) return
+        look.preferredDisplayModeId = best.modeId
+        window.attributes = look
+    }
+
+    override fun onResume() {
+        super.onResume()
+        useFastestScreen() // again, as the resolution can be changed in Settings
+    }
 
     // Android gives a saved state back only when it closed the app by itself.
     private var closedBySystem = false
@@ -83,6 +115,10 @@ class MainActivity : FlutterActivity() {
 
     companion object {
         private const val ASK_NEWS = 71
+
+        // The queue of wallpapers is long, so it is read and written here, one
+        // task after the other, and never holds up the screen.
+        private val background = Executors.newSingleThreadExecutor()
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -131,9 +167,7 @@ class MainActivity : FlutterActivity() {
                 val which = call.argument<Int>("which")!!
                 thread {
                     try {
-                        File(path).inputStream().use {
-                            WallpaperManager.getInstance(applicationContext).setStream(it, null, true, which)
-                        }
+                        AutoWallpaper.put(applicationContext, File(path), which)
                         runOnUiThread { result.success(null) }
                     } catch (e: Throwable) {
                         runOnUiThread { result.error("wallpaper", e.message, null) }
@@ -143,12 +177,13 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "wallique/auto")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
-                    "state" -> result.success(AutoWallpaper.state(applicationContext))
+                    "state" -> answer(result) { AutoWallpaper.state(applicationContext) }
                     "save" -> {
-                        AutoWallpaper.save(
-                            applicationContext, call.arguments<Map<String, Any?>>()!!
-                        )
-                        result.success(AutoWallpaper.state(applicationContext))
+                        val values = call.arguments<Map<String, Any?>>()!!
+                        answer(result) {
+                            AutoWallpaper.save(applicationContext, values)
+                            AutoWallpaper.state(applicationContext)
+                        }
                     }
                     "changeNow" -> thread {
                         val changed = try {

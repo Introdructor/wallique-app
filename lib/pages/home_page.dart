@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -188,9 +190,9 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    _data.addListener(_feedAuto);
-    _user.addListener(_feedAuto);
-    _feedAuto();
+    _data.addListener(_feedSoon);
+    _user.addListener(_feedSoon);
+    _feedSoon();
     News.onOpen = _openNews;
     _openNews();
     // only here, so that signing in or going on as a guest comes first
@@ -221,6 +223,16 @@ class _HomeScreenState extends State<HomeScreen> {
                 : NewWallpapersPage(walls: walls)));
   }
 
+  Timer? _feed;
+
+  // Several changes in a row are handled once, when things are quiet again.
+  void _feedSoon() {
+    _feed?.cancel();
+    _feed = Timer(const Duration(milliseconds: 900), () {
+      if (mounted) _feedAuto();
+    });
+  }
+
   // New and newly saved wallpapers join the automatic changer.
   Future<void> _feedAuto() async {
     final auto = context.read<AutoBloc>();
@@ -237,8 +249,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
-    _data.removeListener(_feedAuto);
-    _user.removeListener(_feedAuto);
+    _data.removeListener(_feedSoon);
+    _user.removeListener(_feedSoon);
+    _feed?.cancel();
     News.onOpen = null;
     _pages.dispose();
     Resume.tab = 0; // signing in again starts on Home

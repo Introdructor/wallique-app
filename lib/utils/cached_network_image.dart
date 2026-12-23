@@ -30,13 +30,13 @@ Widget cachedImage(imageUrl) {
 }
 
 class CustomCacheManager {
-  static const key = 'walliqueCache';
+  static const key = 'walliqueThumbs';
   static CacheManager instance = CacheManager(
     Config(
       key,
-      stalePeriod: const Duration(days: 7),
-      maxNrOfCacheObjects: 50,
-      repo: JsonCacheInfoRepository(databaseName: key),
+      // room for every thumbnail, so that scrolling never downloads one twice
+      stalePeriod: const Duration(days: 30),
+      maxNrOfCacheObjects: 1000,
     ),
   );
 }

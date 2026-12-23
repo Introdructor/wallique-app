@@ -22,8 +22,9 @@ class Resume with WidgetsBindingObserver {
 
   static Future<void> load() async {
     WidgetsBinding.instance.addObserver(Resume());
-    // half of the standard room for pictures; the lists need far less
-    PaintingBinding.instance.imageCache.maximumSizeBytes = 50 << 20;
+    // enough to scroll back without decoding again; it is emptied in the
+    // background, see below
+    PaintingBinding.instance.imageCache.maximumSizeBytes = 100 << 20;
     try {
       final closed = await _channel.invokeMethod<bool>('closedBySystem');
       if (closed != true) return;

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -30,7 +31,26 @@ class SoftPicture {
         return soft;
       });
 
+  // two at a time, so that a fast scroll does not start dozens at once
+  static var _free = 2;
+  static final _waiting = Queue<Completer<void>>();
+
   static Future<SoftPicture?> _make(String url) async {
+    if (_free > 0) {
+      _free--;
+    } else {
+      final turn = Completer<void>();
+      _waiting.add(turn);
+      await turn.future;
+    }
+    try {
+      return await _draw(url);
+    } finally {
+      _waiting.isEmpty ? _free++ : _waiting.removeFirst().complete();
+    }
+  }
+
+  static Future<SoftPicture?> _draw(String url) async {
     try {
       final picture = CachedNetworkImageProvider(url,
           cacheManager: CustomCacheManager.instance);

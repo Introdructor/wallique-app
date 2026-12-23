@@ -105,33 +105,14 @@ class _NamePainter extends CustomPainter {
     final fill = _text(
         TextStyle(
             foreground: glass(ink, ink,
-                dark ? const [1, 0.70, 0.92] : const [0.62, 0.76, 0.95]),
+                dark ? const [1, 0.78, 0.94] : const [0.74, 0.86, 1]),
             shadows: shadow),
         TextStyle(
             foreground: glass(light, accent,
-                dark ? const [1, 0.76, 1] : const [0.85, 0.74, 1]),
+                dark ? const [1, 0.84, 1] : const [0.90, 0.88, 1]),
             shadows: shadow));
     fill.paint(canvas, Offset.zero);
     fill.dispose();
-
-    // thin edge that catches the light
-    final edge = TextStyle(
-        foreground: Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 0.7
-          ..shader = LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              stops: const [0, 0.45, 0.7, 1],
-              colors: [
-                Colors.white.withOpacity(0.95),
-                Colors.white.withOpacity(0.22),
-                Colors.white.withOpacity(0.12),
-                Colors.white.withOpacity(0.70),
-              ]).createShader(letters));
-    final rim = _text(edge, edge);
-    rim.paint(canvas, Offset.zero);
-    rim.dispose();
 
     final passed = shine?.value ?? 0;
     if (passed <= 0 || passed >= 1) return;

@@ -85,7 +85,7 @@ class _CardPagerState extends State<CardPager> {
 }
 
 /// Rounded picture, slightly larger than its frame so it has room to move.
-class ParallaxImage extends StatelessWidget {
+class ParallaxImage extends StatefulWidget {
   static const zoom = 1.22;
 
   final String url;
@@ -97,8 +97,34 @@ class ParallaxImage extends StatelessWidget {
       : super(key: key);
 
   @override
+  State<ParallaxImage> createState() => _ParallaxImageState();
+}
+
+class _ParallaxImageState extends State<ParallaxImage> {
+  // made once, so that only its place changes while a card slides
+  late Widget _picture = _load();
+
+  @override
+  void didUpdateWidget(ParallaxImage old) {
+    super.didUpdateWidget(old);
+    if (old.url != widget.url) _picture = _load();
+  }
+
+  Widget _load() => CachedNetworkImage(
+        imageUrl: widget.url,
+        memCacheWidth: 540,
+        cacheManager: CustomCacheManager.instance,
+        fit: BoxFit.cover,
+        width: double.infinity,
+        height: double.infinity,
+        placeholder: (context, url) => const LoadingWidget1(),
+        errorWidget: (context, url, error) =>
+            const Center(child: Icon(Icons.error)),
+      );
+
+  @override
   Widget build(BuildContext context) {
-    final corners = BorderRadius.circular(radius);
+    final corners = BorderRadius.circular(widget.radius);
     return Container(
       foregroundDecoration: BoxDecoration(
           borderRadius: corners,
@@ -106,20 +132,10 @@ class ParallaxImage extends StatelessWidget {
       child: ClipRRect(
         borderRadius: corners,
         child: FractionalTranslation(
-          translation: Offset(shift, 0),
+          translation: Offset(widget.shift, 0),
           child: Transform.scale(
-            scale: zoom,
-            child: CachedNetworkImage(
-              imageUrl: url,
-              memCacheWidth: 540,
-              cacheManager: CustomCacheManager.instance,
-              fit: BoxFit.cover,
-              width: double.infinity,
-              height: double.infinity,
-              placeholder: (context, url) => const LoadingWidget1(),
-              errorWidget: (context, url, error) =>
-                  const Center(child: Icon(Icons.error)),
-            ),
+            scale: ParallaxImage.zoom,
+            child: _picture,
           ),
         ),
       ),

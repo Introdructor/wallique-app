@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:wallique/utils/motion.dart';
 import 'package:wallique/widgets/glass.dart';
 import 'package:wallique/widgets/sliding_segments.dart';
 import 'package:wallique/widgets/tab_icon.dart';
@@ -126,11 +125,13 @@ class _FloatingTabBarState extends State<FloatingTabBar>
                 _pull(d.localPosition, d.globalPosition, box.maxWidth),
             onHorizontalDragEnd: (_) => _release(),
             onHorizontalDragCancel: _release,
-            child: SizedBox(
-              height: 44,
-              child: AnimatedBuilder(
-                animation: Listenable.merge([controller, _move, _ring]),
-                builder: (context, _) => _content(box.maxWidth),
+            child: RepaintBoundary(
+              child: SizedBox(
+                height: 44,
+                child: AnimatedBuilder(
+                  animation: Listenable.merge([controller, _move, _ring]),
+                  builder: (context, _) => _content(box.maxWidth),
+                ),
               ),
             ),
           ),
@@ -141,16 +142,10 @@ class _FloatingTabBarState extends State<FloatingTabBar>
 
   Widget _content(double width) {
     final page = _page;
-    final stretch = stretchAt(page);
     return Stack(clipBehavior: Clip.none, children: [
-      Align(
-        alignment: Alignment(page / 1.5 - 1, 0),
-        child: FractionallySizedBox(
-          // stretches like liquid on the way
-          widthFactor: 0.25 * (1 + 0.10 * stretch),
-          heightFactor: 1 - 0.10 * stretch,
-          child: GlassBubble(radius: 22, pressed: _drag != null, glow: true),
-        ),
+      Positioned.fromRect(
+        rect: highlightAt(page, _tabs.length, Size(width, 44)),
+        child: GlassBubble(radius: 22, pressed: _drag != null, glow: true),
       ),
       if (_ring.isAnimating)
         Positioned.fill(
@@ -212,10 +207,8 @@ class _RingPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final tab = size.width / 4;
     canvas.clipRRect(RRect.fromRectAndRadius(
-        Rect.fromLTWH(bubble * tab, 0, tab, size.height),
-        Radius.circular(size.height / 2)));
+        highlightAt(bubble, 4, size), Radius.circular(size.height / 2)));
     final centre = Offset(at, size.height / 2);
     final radius = max(1.0, grown * 65);
     canvas.drawCircle(

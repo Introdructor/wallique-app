@@ -7,6 +7,9 @@ import 'package:wallique/utils/news.dart';
 
 import '../models/wallpaper_model.dart';
 
+// Reading long lists happens beside the screen, so it cannot hold it up.
+dynamic _read(String text) => json.decode(text);
+
 class DataBloc extends ChangeNotifier {
   DataBloc() {
     _loadSaved();
@@ -24,7 +27,7 @@ class DataBloc extends ChangeNotifier {
       final response = await http.get(Uri.parse(
           'https://raw.githubusercontent.com/Introdructor/wallique_json/wallique/colors.json'));
       if (response.statusCode != 200) return;
-      final data = json.decode(response.body) as Map<String, dynamic>;
+      final data = await compute(_read, response.body) as Map<String, dynamic>;
       _colours = data.map(
           (url, shares) => MapEntry(url, Map<String, int>.from(shares as Map)));
       notifyListeners();
@@ -73,7 +76,13 @@ class DataBloc extends ChangeNotifier {
       print("Wallpapers reponse : ${response.body}");
     }
     if (response.statusCode == 200) {
-      final List<dynamic> data = json.decode(response.body);
+      final p = await SharedPreferences.getInstance();
+      final known = p.getString(_savedList) == response.body;
+      if (known && _allWallpapers.isNotEmpty) {
+        News.seen(response.body);
+        return; // it is on screen already
+      }
+      final data = await compute(_read, response.body) as List<dynamic>;
 
       if (kDebugMode) {
         print("Wallpapers fetched: ${data.length}");
@@ -81,10 +90,7 @@ class DataBloc extends ChangeNotifier {
 
       _show(data);
       News.seen(response.body);
-      final p = await SharedPreferences.getInstance();
-      if (p.getString(_savedList) != response.body) {
-        await p.setString(_savedList, response.body);
-      }
+      if (!known) await p.setString(_savedList, response.body);
     } else {
       throw Exception('Failed to load wallpapers');
     }

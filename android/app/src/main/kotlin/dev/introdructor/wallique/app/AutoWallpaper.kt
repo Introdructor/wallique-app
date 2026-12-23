@@ -106,6 +106,26 @@ object AutoWallpaper {
         p.edit().putLong("nextAt", System.currentTimeMillis() + wait).apply()
     }
 
+    /**
+     * Sets [file] on the home screen (1), the lock screen (2) or both (3).
+     *
+     * One call for both makes Android throw the separate lock screen wallpaper
+     * away, and phones such as Oppo's then start again with their own clock. So
+     * the two screens are always set one after the other.
+     */
+    fun put(context: Context, file: File, which: Int) {
+        val manager = WallpaperManager.getInstance(context)
+        val both = WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK
+        val screens = if (which == both) {
+            listOf(WallpaperManager.FLAG_SYSTEM, WallpaperManager.FLAG_LOCK)
+        } else {
+            listOf(which)
+        }
+        for (screen in screens) {
+            file.inputStream().use { manager.setStream(it, null, true, screen) }
+        }
+    }
+
     /** The button in the app: changes at once and starts counting again. */
     fun changeNow(context: Context): Boolean {
         val changed = next(context)
@@ -125,10 +145,7 @@ object AutoWallpaper {
             repeat(4) {
                 val url = take(p) ?: return false
                 if (download(url, file)) {
-                    file.inputStream().use {
-                        WallpaperManager.getInstance(context)
-                            .setStream(it, null, true, p.getInt("which", 3))
-                    }
+                    put(context, file, p.getInt("which", 3))
                     p.edit().putInt("pos", p.getInt("pos", 0) + 1).putString("now", url).apply()
                     return true
                 }

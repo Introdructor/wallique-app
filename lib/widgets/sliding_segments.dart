@@ -1,10 +1,28 @@
-import 'dart:ui';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:wallique/utils/haptics.dart';
 import 'package:wallique/utils/motion.dart';
 
-/// Frosted, tinted highlight used by the sliding pills.
+/// Where the highlight is on a bar of [size] with [count] places. It stretches
+/// like liquid on the way. When it bounces at either end it squeezes against
+/// the edge instead of leaving the bar.
+Rect highlightAt(double position, int count, Size size) {
+  final last = count - 1.0;
+  final inside = position.clamp(0.0, last).toDouble();
+  final middle = inside + (position - inside) * 0.5 + 0.5;
+  final stretch = 0.10 * stretchAt(position);
+  final half = (1 + stretch) / 2;
+  final place = size.width / count;
+  return Rect.fromLTRB(
+      max(0.0, middle - half) * place,
+      size.height * stretch / 2,
+      min(count.toDouble(), middle + half) * place,
+      size.height * (1 - stretch / 2));
+}
+
+/// Tinted glass highlight used by the sliding pills. What lies behind it is
+/// frosted already, so it needs no blur of its own, which would be slow.
 class GlassBubble extends StatelessWidget {
   final double radius;
   final bool pressed;
@@ -22,7 +40,7 @@ class GlassBubble extends StatelessWidget {
     final dark = scheme.brightness == Brightness.dark;
     final corners = BorderRadius.circular(radius);
     return AnimatedScale(
-      scale: pressed ? 1.07 : 1, // lifts a little while held
+      scale: pressed ? 1.03 : 1, // lifts a little, within the bar's padding
       duration: const Duration(milliseconds: 450),
       curve: Curves.elasticOut,
       child: DecoratedBox(
@@ -36,34 +54,28 @@ class GlassBubble extends StatelessWidget {
               blurRadius: 12,
               blurStyle: BlurStyle.outer),
         ]),
-        child: ClipRRect(
-          borderRadius: corners,
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: corners,
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: glow
-                      ? [
-                          Colors.white.withOpacity(dark ? 0.20 : 1),
-                          dark
-                              ? scheme.primary.withOpacity(0.18)
-                              : Color.lerp(Colors.white, scheme.primary, 0.26)!,
-                        ]
-                      : [
-                          Color.alphaBlend(
-                              Colors.white.withOpacity(dark ? 0.14 : 0.60),
-                              scheme.primary.withOpacity(0.22)),
-                          scheme.primary.withOpacity(0.14),
-                        ],
-                ),
-                border: Border.all(
-                    color: Colors.white.withOpacity(dark ? 0.24 : 0.85)),
-              ),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: corners,
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: glow
+                  ? [
+                      Colors.white.withOpacity(dark ? 0.20 : 1),
+                      dark
+                          ? scheme.primary.withOpacity(0.18)
+                          : Color.lerp(Colors.white, scheme.primary, 0.26)!,
+                    ]
+                  : [
+                      Color.alphaBlend(
+                          Colors.white.withOpacity(dark ? 0.14 : 0.60),
+                          scheme.primary.withOpacity(0.22)),
+                      scheme.primary.withOpacity(0.14),
+                    ],
             ),
+            border: Border.all(
+                color: Colors.white.withOpacity(dark ? 0.24 : 0.85)),
           ),
         ),
       ),
@@ -129,42 +141,40 @@ class _SlidingSegmentsState extends State<SlidingSegments> {
           setState(() => _drag = null);
           widget.onSelect(target);
         },
-        child: SizedBox(
-          height: widget.height,
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(end: _drag ?? widget.selected.toDouble()),
-            duration: Duration(milliseconds: _drag == null ? 420 : 0),
-            curve: Curves.easeOutBack,
-            builder: (context, v, _) => Stack(clipBehavior: Clip.none, children: [
-              Align(
-                alignment: Alignment(v / (count - 1) * 2 - 1, 0),
-                child: FractionallySizedBox(
-                  // stretches like liquid on the way
-                  widthFactor: (1 + 0.10 * stretchAt(v)) / count,
-                  heightFactor: 1 - 0.10 * stretchAt(v),
+        // its own layer, so that moving it does not redraw the page around it
+        child: RepaintBoundary(
+          child: SizedBox(
+            height: widget.height,
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: _drag ?? widget.selected.toDouble()),
+              duration: Duration(milliseconds: _drag == null ? 420 : 0),
+              curve: Curves.easeOutBack,
+              builder: (context, v, _) => Stack(clipBehavior: Clip.none, children: [
+                Positioned.fromRect(
+                  rect: highlightAt(v, count, Size(box.maxWidth, widget.height)),
                   child: GlassBubble(
                       radius: widget.height / 2, pressed: _drag != null),
                 ),
-              ),
-              Positioned.fill(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (var i = 0; i < count; i++)
-                      Expanded(
-                        child: Semantics(
-                          button: true,
-                          selected: i == widget.selected,
-                          label: widget.labels[i],
-                          onTap: () => tap(i),
-                          child: widget.itemBuilder(context, i,
-                              (1 - (v - i).abs()).clamp(0.0, 1.0).toDouble()),
+                Positioned.fill(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var i = 0; i < count; i++)
+                        Expanded(
+                          child: Semantics(
+                            button: true,
+                            selected: i == widget.selected,
+                            label: widget.labels[i],
+                            onTap: () => tap(i),
+                            child: widget.itemBuilder(context, i,
+                                (1 - (v - i).abs()).clamp(0.0, 1.0).toDouble()),
+                          ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ]),
+              ]),
+            ),
           ),
         ),
       );
