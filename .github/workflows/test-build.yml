@@ -30,6 +30,8 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: printf '%s' "$KEYSTORE_BASE64" | base64 -di > android/app/upload-keystore.jks
       - run: flutter pub get
+      - name: Test the motion
+        run: flutter test
       - name: Build
         shell: bash
         env:
