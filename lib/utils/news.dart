@@ -74,7 +74,7 @@ class News {
   static Future<void> openSettings() =>
       const MethodChannel('wallique/auto').invokeMethod('settings');
 
-  /// The very first start: says what it is for, then Android asks.
+  /// The first time Home opens: says what it is for, then Android asks.
   static Future<void> askOnce(NavigatorState navigator) async {
     if (!Platform.isAndroid || on.value) return;
     final p = await SharedPreferences.getInstance();
@@ -116,10 +116,12 @@ class _Fan extends StatelessWidget {
             child: Container(
               width: 68,
               height: 106,
-              foregroundDecoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(
-                      color: Colors.white.withOpacity(0.7), width: 2)),
+              // a frame around the picture, not on it, so that no dark specks
+              // of the picture show along the edge
+              padding: const EdgeInsets.all(2),
+              decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.7),
+                  borderRadius: BorderRadius.circular(24)),
               child: cachedImage(walls[i].thumbnail),
             ),
           ),

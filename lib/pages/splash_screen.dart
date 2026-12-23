@@ -6,7 +6,6 @@ import 'package:wallique/bloc/sign_in_bloc.dart';
 import 'package:wallique/pages/details_page.dart';
 import 'package:wallique/pages/home_page.dart';
 import 'package:wallique/pages/sign_in_page.dart';
-import 'package:wallique/utils/news.dart';
 import 'package:wallique/utils/resume.dart';
 import 'package:wallique/widgets/wallique_name.dart';
 
@@ -43,7 +42,6 @@ class _SplashScreenState extends State<SplashScreen>
               builder: (BuildContext context) => const SignInPage()))
           : navigator.pushReplacement(MaterialPageRoute(
               builder: (BuildContext context) => const HomeScreen()));
-      News.askOnce(navigator);
     });
   }
 

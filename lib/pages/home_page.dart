@@ -193,6 +193,10 @@ class _HomeScreenState extends State<HomeScreen> {
     _feedAuto();
     News.onOpen = _openNews;
     _openNews();
+    // only here, so that signing in or going on as a guest comes first
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) News.askOnce(Navigator.of(context));
+    });
   }
 
   // A tapped notification: one wallpaper opens, more come as a list.
