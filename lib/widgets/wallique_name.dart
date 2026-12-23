@@ -5,7 +5,12 @@ import 'package:wallique/models/config_file.dart';
 /// The app's name in glass letters. The second half has the accent colour of
 /// the phone, or Wallique pink while Material You is off.
 class WalliqueName extends StatelessWidget {
-  const WalliqueName({Key? key}) : super(key: key);
+  final double fontSize;
+
+  /// Lets a soft light pass over the letters, from 0 to 1.
+  final Animation<double>? shine;
+  const WalliqueName({Key? key, this.fontSize = 26, this.shine})
+      : super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +32,9 @@ class WalliqueName extends StatelessWidget {
         accent: accent,
         light: light,
         ink: dark ? Colors.white : const Color(0xFF15141B),
-        dark: dark);
+        dark: dark,
+        fontSize: fontSize,
+        shine: shine);
     return Semantics(
       header: true,
       label: Config().appName,
@@ -39,17 +46,22 @@ class WalliqueName extends StatelessWidget {
 class _NamePainter extends CustomPainter {
   final Color accent, light, ink;
   final bool dark;
+  final double fontSize;
+  final Animation<double>? shine;
   const _NamePainter(
       {required this.accent,
       required this.light,
       required this.ink,
-      required this.dark});
+      required this.dark,
+      required this.fontSize,
+      this.shine})
+      : super(repaint: shine);
 
-  static const _style = TextStyle(
+  TextStyle get _style => TextStyle(
       fontFamily: 'Poppins',
-      fontSize: 26,
+      fontSize: fontSize,
       height: 1.3,
-      letterSpacing: -0.6,
+      letterSpacing: -0.023 * fontSize,
       fontWeight: FontWeight.w700); // the SemiBold file, see pubspec
 
   TextPainter _text(TextStyle first, TextStyle second) => TextPainter(
@@ -87,8 +99,8 @@ class _NamePainter extends CustomPainter {
     final shadow = [
       Shadow(
           color: accent.withOpacity(0.32),
-          blurRadius: 4.5,
-          offset: const Offset(0, 1.5))
+          blurRadius: fontSize * 0.17,
+          offset: Offset(0, fontSize * 0.058))
     ];
     final fill = _text(
         TextStyle(
@@ -120,9 +132,31 @@ class _NamePainter extends CustomPainter {
     final rim = _text(edge, edge);
     rim.paint(canvas, Offset.zero);
     rim.dispose();
+
+    final passed = shine?.value ?? 0;
+    if (passed <= 0 || passed >= 1) return;
+    final wide = size.width * 0.4;
+    final band = TextStyle(
+        foreground: Paint()
+          ..shader = LinearGradient(
+              begin: const Alignment(-1, -0.35),
+              end: const Alignment(1, 0.35),
+              colors: [
+                Colors.white.withOpacity(0),
+                Colors.white.withOpacity(dark ? 0.85 : 0.6),
+                Colors.white.withOpacity(0),
+              ]).createShader(Rect.fromLTWH(
+              -wide + passed * (size.width + wide), 0, wide, size.height)));
+    final sweep = _text(band, band);
+    sweep.paint(canvas, Offset.zero);
+    sweep.dispose();
   }
 
   @override
   bool shouldRepaint(_NamePainter old) =>
-      old.accent != accent || old.light != light || old.dark != dark;
+      old.accent != accent ||
+      old.light != light ||
+      old.dark != dark ||
+      old.fontSize != fontSize ||
+      old.shine != shine;
 }
