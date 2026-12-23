@@ -1,46 +1,340 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:wallique/utils/haptics.dart';
 import 'package:wallique/widgets/glass.dart';
+import 'package:wallique/widgets/glide.dart';
 
-/// Shrinks a little while touched and springs back.
+/// The springs and curves of the whole app, so that everything bounces alike.
+/// Things are only moved and scaled: that costs almost nothing, while fading a
+/// whole screen or changing its layout in every frame would make it stutter.
+abstract class Springs {
+  /// Buttons, icons and cards: a clear wobble.
+  static final jiggle = SpringDescription.withDampingRatio(
+      mass: 1, stiffness: 420, ratio: 0.46);
+
+  /// Sliding highlights: one soft overshoot.
+  static final slide = SpringDescription.withDampingRatio(
+      mass: 1, stiffness: 330, ratio: 0.62);
+
+  /// Follows a finger closely.
+  static final follow = SpringDescription.withDampingRatio(
+      mass: 1, stiffness: 2200, ratio: 0.8);
+
+  /// Swelling towards a finger that glides past.
+  static final glide = SpringDescription.withDampingRatio(
+      mass: 1, stiffness: 520, ratio: 0.55);
+
+  /// Passes its end a little and comes back.
+  static const over = Cubic(0.25, 1.2, 0.4, 1.06);
+}
+
+/// A value on a spring whose end may move at any moment, such as with a finger.
+///
+/// An [AnimationController] begins anew for every change. A finger moves in
+/// every frame, so one of those would stand at its first moment for ever.
+class Chaser extends ChangeNotifier {
+  Chaser(TickerProvider vsync, this.value) : _end = value {
+    _ticker = vsync.createTicker(_tick);
+  }
+
+  late final Ticker _ticker;
+  double value;
+  double velocity = 0;
+  double _end;
+  SpringDescription _spring = Springs.slide;
+  Duration _last = Duration.zero;
+
+  void chase(double end, SpringDescription spring) {
+    _end = end;
+    _spring = spring;
+    if (!_ticker.isActive) {
+      _last = Duration.zero;
+      _ticker.start();
+    }
+  }
+
+  void jump(double to) {
+    _ticker.stop();
+    velocity = 0;
+    value = _end = to;
+    notifyListeners();
+  }
+
+  void _tick(Duration now) {
+    // after a hiccup it goes on from where it was, instead of leaping
+    final step = min((now - _last).inMicroseconds / 1e6, 0.034);
+    _last = now;
+    if (step <= 0) return;
+    final spring = SpringSimulation(_spring, value, _end, velocity);
+    value = spring.x(step);
+    velocity = spring.dx(step);
+    if ((value - _end).abs() < 0.0008 && velocity.abs() < 0.01) {
+      value = _end;
+      velocity = 0;
+      _ticker.stop();
+    }
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    super.dispose();
+  }
+}
+
+bool _still(BuildContext context) => MediaQuery.disableAnimationsOf(context);
+
+/// Moves to [value] on a spring whenever it changes.
+class SpringTo extends StatefulWidget {
+  final double value;
+  final SpringDescription? spring;
+  final Widget? child;
+  final ValueWidgetBuilder<double> builder;
+  const SpringTo(
+      {super.key,
+      required this.value,
+      required this.builder,
+      this.spring,
+      this.child});
+
+  @override
+  State<SpringTo> createState() => _SpringToState();
+}
+
+class _SpringToState extends State<SpringTo>
+    with SingleTickerProviderStateMixin {
+  late final _at =
+      AnimationController.unbounded(vsync: this, value: widget.value);
+
+  @override
+  void didUpdateWidget(SpringTo old) {
+    super.didUpdateWidget(old);
+    if (old.value == widget.value) return;
+    if (_still(context)) {
+      _at.value = widget.value;
+    } else {
+      _at.animateWith(SpringSimulation(widget.spring ?? Springs.jiggle,
+          _at.value, widget.value, _at.velocity));
+    }
+  }
+
+  @override
+  void dispose() {
+    _at.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+      animation: _at,
+      child: widget.child,
+      builder: (context, child) => widget.builder(context, _at.value, child));
+}
+
+/// Presses in while touched and wobbles back. Inside a [Glide] it also answers
+/// to a finger that slides over it or past it. With [pressed] 1 it stays still.
 class Bouncy extends StatefulWidget {
   final Widget child;
   final double pressed;
-  const Bouncy({Key? key, required this.child, this.pressed = 0.95})
+
+  /// A swipe may begin here, as it is more than a button.
+  final bool swipes;
+  const Bouncy(
+      {Key? key, required this.child, this.pressed = 0.95, this.swipes = false})
       : super(key: key);
 
   @override
   State<Bouncy> createState() => _BouncyState();
 }
 
-class _BouncyState extends State<Bouncy> {
-  bool _down = false;
+class _BouncyState extends State<Bouncy> with TickerProviderStateMixin {
+  late final AnimationController _size;
+  late final Chaser _near; // 0 to 1, how close a gliding finger is
+  late final Chaser _swell; // the same, but not for the one below the finger
+  GlideFinger? _finger;
   Offset _start = Offset.zero;
+  Offset _lean = Offset.zero;
+  double _grow = 0; // how much it swells at most
+  bool _down = false;
+  bool _over = false; // a gliding finger is on it
+  bool _in = false; // pressed in, or on its way there
 
-  void _set(bool down) {
-    if (mounted && down != _down) setState(() => _down = down);
+  bool get _inert => widget.pressed >= 1;
+
+  @override
+  void initState() {
+    super.initState();
+    _size = AnimationController.unbounded(vsync: this, value: 1);
+    _near = Chaser(this, 0);
+    _swell = Chaser(this, 0);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final finger = Glide.of(context);
+    if (finger == _finger) return;
+    _finger?.removeListener(_glide);
+    _finger = finger?..addListener(_glide);
+  }
+
+  @override
+  void didUpdateWidget(Bouncy old) {
+    super.didUpdateWidget(old);
+    if (_inert && old.pressed < 1) {
+      _down = _over = false;
+      _near.chase(0, Springs.jiggle);
+      _swell.chase(0, Springs.jiggle);
+      _press();
+    }
+  }
+
+  @override
+  void dispose() {
+    _finger?.removeListener(_glide);
+    _size.dispose();
+    _near.dispose();
+    _swell.dispose();
+    super.dispose();
+  }
+
+  void _glide() {
+    if (!mounted || _inert) return;
+    final at = _finger?.value;
+    var near = 0.0;
+    var over = false;
+    if (at != null) {
+      final box = context.findRenderObject();
+      if (box is! RenderBox || !box.hasSize) return;
+      final place = Offset.zero & box.size;
+      final finger = box.globalToLocal(at);
+      over = place.contains(finger);
+      final away = Offset(max(0, max(-finger.dx, finger.dx - place.width)),
+              max(0, max(-finger.dy, finger.dy - place.height)))
+          .distance;
+      near = (1 - away / 64).clamp(0.0, 1.0).toDouble();
+      if (near > 0) {
+        final to = finger - place.center;
+        _lean = Offset((to.dx * 0.12).clamp(-5.0, 5.0).toDouble(),
+            (to.dy * 0.12).clamp(-5.0, 5.0).toDouble());
+        // a wide button grows as many points as a small one
+        _grow = min(0.12, 9 / place.longestSide);
+      }
+    }
+    if (over != _over) {
+      if (over) Buzz.tick();
+      _over = over;
+      _press();
+    }
+    if (_still(context)) return;
+    final spring = at == null ? Springs.jiggle : Springs.glide;
+    if (near > 0 || _near.value != 0) _near.chase(near, spring);
+    final swell = over ? 0.0 : near;
+    if (swell > 0 || _swell.value != 0) _swell.chase(swell, spring);
+  }
+
+  void _press({bool tapped = false}) {
+    final press = !_inert && (_down || _over);
+    if (press == _in || !mounted) return;
+    _in = press;
+    final to = press ? widget.pressed : 1.0;
+    if (_still(context)) {
+      _size.value = to;
+      return;
+    }
+    final deep = 1 - widget.pressed;
+    // a tap can be too quick to be seen going in, so it gets a push
+    final quick = tapped && 1 - _size.value < deep * 0.5;
+    _size.animateWith(SpringSimulation(
+        press && !_over ? Springs.follow : Springs.jiggle,
+        _size.value,
+        to,
+        quick ? -38 * deep : _size.velocity));
+  }
+
+  void _set(bool down, {bool tapped = false}) {
+    if (down == _down) return;
+    _down = down;
+    _press(tapped: tapped);
   }
 
   @override
   Widget build(BuildContext context) => Listener(
         onPointerDown: (e) {
+          if (!widget.swipes) _finger?.onButton = e.pointer;
+          if (_inert) return;
           _start = e.position;
           _set(true);
         },
         onPointerMove: (e) {
           if ((e.position - _start).distance > 12) _set(false); // a scroll
         },
-        onPointerUp: (_) => _set(false),
+        onPointerUp: (_) => _set(false, tapped: true),
         onPointerCancel: (_) => _set(false),
-        child: AnimatedScale(
-          scale: _down ? widget.pressed : 1,
-          duration: Duration(milliseconds: _down ? 90 : 450),
-          curve: _down ? Curves.easeOut : Curves.elasticOut,
+        child: AnimatedBuilder(
+          animation: Listenable.merge([_size, _near, _swell]),
           child: widget.child,
+          builder: (_, child) {
+            final size = _size.value * (1 + _grow * _swell.value);
+            final lean = _lean * _near.value;
+            return Transform(
+                alignment: Alignment.center,
+                transform: Matrix4.diagonal3Values(size, size, 1)
+                  ..setTranslationRaw(lean.dx, lean.dy, 0),
+                child: child);
+          },
         ),
       );
+}
+
+/// Opens when it gets a [child] and folds away when that is gone, while what is
+/// below slides after it with a little bounce. Shadows are not cut off.
+class Fold extends StatelessWidget {
+  final Widget? child;
+  const Fold(this.child, {super.key});
+
+  @override
+  Widget build(BuildContext context) => AnimatedSize(
+        duration: const Duration(milliseconds: 380),
+        curve: Curves.easeOutBack,
+        alignment: Alignment.topCenter,
+        clipBehavior: Clip.none,
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 300),
+          reverseDuration: const Duration(milliseconds: 90),
+          transitionBuilder: bounceIn,
+          layoutBuilder: (now, _) => now ?? const SizedBox(),
+          child: child ?? const SizedBox(width: double.infinity),
+        ),
+      );
+}
+
+/// For [AnimatedSwitcher]: the new one bounces in while the old one goes.
+Widget bounceIn(Widget child, Animation<double> t) => FadeTransition(
+      opacity: t,
+      child: ScaleTransition(
+          scale: Tween(begin: 0.86, end: 1.0)
+              .animate(t.drive(CurveTween(curve: Curves.easeOutBack))),
+          child: child),
+    );
+
+/// Where a highlight is on a bar of [size] with [count] places. It is drawn out
+/// by [stretch] (0 to 1) on the way. When it bounces at either end it squeezes
+/// against the edge, so it never leaves the bar.
+Rect bubbleAt(double position, int count, Size size, double stretch) {
+  final inside = position.clamp(0.0, count - 1.0).toDouble();
+  final middle = inside + (position - inside) * 0.5 + 0.5;
+  final long = 0.24 * stretch.clamp(0.0, 1.0);
+  final half = (1 + long) / 2;
+  final place = size.width / count;
+  final left = max(0.0, middle - half) * place;
+  final right = min(count.toDouble(), middle + half) * place;
+  return Rect.fromLTRB(left, size.height * long * 0.3,
+      max(left + place * 0.6, right), size.height * (1 - long * 0.3));
 }
 
 /// Page swipes that overshoot a little before they settle.

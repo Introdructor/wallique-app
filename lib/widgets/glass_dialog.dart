@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:wallique/utils/haptics.dart';
+import 'package:wallique/utils/motion.dart';
 import 'package:wallique/widgets/glass.dart';
+import 'package:wallique/widgets/glide.dart';
 
 class GlassAction {
   final String label;
@@ -39,7 +41,7 @@ Future<void> showGlassDialog(
           radius: BorderRadius.circular(32),
           child: Material(
             type: MaterialType.transparency,
-            child: SingleChildScrollView(
+            child: Glide(child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(22, 28, 22, 20),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -68,7 +70,7 @@ Future<void> showGlassDialog(
                   for (final a in actions)
                     Padding(
                       padding: const EdgeInsets.only(top: 10),
-                      child: FilledButton(
+                      child: Bouncy(child: FilledButton(
                         style: FilledButton.styleFrom(
                           minimumSize:
                               Size.fromHeight(a.detail == null ? 52 : 64),
@@ -103,11 +105,11 @@ Future<void> showGlassDialog(
                             Flexible(child: _words(a)),
                           ],
                         ),
-                      ),
+                      )),
                     ),
                 ],
               ),
-            ),
+            )),
           ),
         ),
       );

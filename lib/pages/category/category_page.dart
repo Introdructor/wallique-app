@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:wallique/bloc/data_bloc.dart';
 import 'package:wallique/pages/category/category_item_page.dart';
+import 'package:wallique/utils/grow.dart';
 import 'package:wallique/utils/motion.dart';
 import 'package:wallique/widgets/category_banner.dart';
 
@@ -25,26 +26,24 @@ class CategoryPage extends StatelessWidget {
                 separatorBuilder: (_, __) => const SizedBox(height: 14),
                 itemBuilder: (context, i) => WavyRow(
                   row: i,
-                  child: Bouncy(pressed: 0.97, child: _banner(context, db, i)),
+                  child: Bouncy(pressed: 0.97, child: _banner(db, i)),
                 ),
               ),
             ),
     );
   }
 
-  Widget _banner(BuildContext context, DataBloc db, int i) {
+  Widget _banner(DataBloc db, int i) {
     final name = db.categories[i]['name']!;
-    return GestureDetector(
-      onTap: () => Navigator.push(
-        context,
-        MaterialPageRoute(
-            builder: (_) =>
-                CategoryItemPage(title: name, selectedCatagory: name)),
-      ),
-      child: CategoryBanner(
-        imageUrl: db.categories[i]['thumbnail']!,
-        name: name,
-        count: db.allWallpapers.where((w) => w.collections == name).length,
+    return Builder(
+      builder: (banner) => GestureDetector(
+        onTap: () => growInto<void>(
+            banner, CategoryItemPage(title: name, selectedCatagory: name)),
+        child: CategoryBanner(
+          imageUrl: db.categories[i]['thumbnail']!,
+          name: name,
+          count: db.allWallpapers.where((w) => w.collections == name).length,
+        ),
       ),
     );
   }

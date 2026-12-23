@@ -1,6 +1,19 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 
+/// Tells the glass inside a moving page to be plain tinted glass for so long.
+/// Blurring anew in every frame would make the page stutter.
+class StillGlass extends InheritedWidget {
+  final bool still;
+  const StillGlass({super.key, required this.still, required super.child});
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<StillGlass>()?.still ?? false;
+
+  @override
+  bool updateShouldNotify(StillGlass old) => still != old.still;
+}
+
 /// Frosted glass surface shared by the card, menu, buttons and bottom bar.
 class Glass extends StatelessWidget {
   final Widget child;
@@ -26,6 +39,7 @@ class Glass extends StatelessWidget {
     return ClipRRect(
       borderRadius: radius,
       child: BackdropFilter(
+        enabled: !StillGlass.of(context),
         filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
         child: DecoratedBox(
           decoration: BoxDecoration(

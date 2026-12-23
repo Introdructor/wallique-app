@@ -22,10 +22,12 @@ import 'package:wallique/pages/favourite_page.dart';
 import 'package:wallique/pages/new_wallpapers_page.dart';
 import 'package:wallique/pages/no_internet_page.dart';
 import 'package:wallique/pages/search_page.dart';
+import 'package:wallique/utils/grow.dart';
 import 'package:wallique/utils/motion.dart';
 import 'package:wallique/utils/news.dart';
 import 'package:wallique/utils/resume.dart';
 import 'package:wallique/widgets/drawer_widget.dart';
+import 'package:wallique/widgets/glide.dart';
 import 'package:wallique/widgets/name_pill.dart';
 import 'package:wallique/widgets/pull_to_refresh.dart';
 import 'package:wallique/widgets/search_view.dart';
@@ -39,7 +41,9 @@ import 'package:wallique/widgets/shimmer_loading_widget.dart';
 final homeScaffoldKey = GlobalKey<ScaffoldState>();
 
 class HomeTab extends StatefulWidget {
-  const HomeTab({Key? key}) : super(key: key);
+  /// Changes when Home is tapped while it is already open.
+  final Listenable toFirst;
+  const HomeTab({Key? key, required this.toFirst}) : super(key: key);
 
   @override
   _HomeTabState createState() => _HomeTabState();
@@ -82,23 +86,22 @@ class _HomeTabState extends State<HomeTab> {
   }
 
   Widget _featured(Wallpaper i, double shift) {
-    return GestureDetector(
-      onTap: () => Navigator.push(context,
-          MaterialPageRoute(builder: (context) => DetailsPage(wallpaper: i))),
-      child: Padding(
-        padding: const EdgeInsets.only(left: 10, right: 10, top: 10),
-        child: Stack(fit: StackFit.expand, children: [
-          Hero(
-              tag: i.name,
-              child: ParallaxImage(
-                  url: i.thumbnail, shift: shift, radius: 20)),
-          NamePill(
-              imageUrl: i.thumbnail,
-              name: i.name,
-              detail: i.collections,
-              shift: shift,
-              size: PillSize.large),
-        ]),
+    return Padding(
+      padding: const EdgeInsets.only(left: 10, right: 10, top: 10),
+      child: Builder(
+        builder: (card) => GestureDetector(
+          onTap: () => openWallpaper(card, i,
+              radius: 20, zoom: ParallaxImage.zoom),
+          child: Stack(fit: StackFit.expand, children: [
+            ParallaxImage(url: i.thumbnail, shift: shift, radius: 20),
+            NamePill(
+                imageUrl: i.thumbnail,
+                name: i.name,
+                detail: i.collections,
+                shift: shift,
+                size: PillSize.large),
+          ]),
+        ),
       ),
     );
   }
@@ -123,23 +126,22 @@ class _HomeTabState extends State<HomeTab> {
                       padding: const EdgeInsets.only(left: 8, right: 10),
                       alignment: Alignment.centerLeft,
                       height: 70,
-                      child: Row(children: <Widget>[
-                        IconButton(
+                      child: Glide(child: Row(children: <Widget>[
+                        Bouncy(pressed: 0.88, child: IconButton(
                             onPressed: () {
                               homeScaffoldKey.currentState!.openDrawer();
                             },
                             icon: const Icon(FontAwesomeIcons.stream,
-                                size: 20)),
+                                size: 20))),
                         const SizedBox(width: 8),
                         const WalliqueName(),
                         const Spacer(),
-                        SearchIconButton(
-                            onTap: () => Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                    builder: (_) => const SearchPage()))),
+                        Builder(
+                            builder: (button) => SearchIconButton(
+                                onTap: () => growInto<void>(
+                                    button, const SearchPage()))),
                         const SizedBox(width: 10)
-                      ]))),
+                      ])))),
                   // the cards take all the height that is left
                   Expanded(
                     child: Wave(
@@ -150,6 +152,7 @@ class _HomeTabState extends State<HomeTab> {
                               viewportFraction: 0.90,
                               count: db.allWallpapers.take(6).length,
                               position: _card,
+                              toFirst: widget.toFirst,
                               itemBuilder: (context, index, shift) =>
                                   _featured(db.allWallpapers[index], shift),
                             ),
@@ -180,6 +183,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final PageController _pages = PageController(initialPage: Resume.tab);
+  final _homeAgain = ValueNotifier<int>(0);
   int _jumps = 0; // taps still sliding to their tab
   late final _data = context.read<DataBloc>();
   late final _user = context.read<UserBloc>();
@@ -209,11 +213,9 @@ class _HomeScreenState extends State<HomeScreen> {
           _data.allWallpapers.any((wall) => wall.collections == category);
       if (!known()) await _data.refresh();
       if (!known() || !mounted) return;
-      Navigator.push(
-          context,
-          MaterialPageRoute(
-              builder: (_) => CategoryItemPage(
-                  title: category, selectedCatagory: category)));
+      growInto<void>(context,
+          CategoryItemPage(title: category, selectedCatagory: category),
+          fromHere: false);
       return;
     }
     List<Wallpaper> find() => [
@@ -226,12 +228,15 @@ class _HomeScreenState extends State<HomeScreen> {
       walls = find();
     }
     if (walls.isEmpty || !mounted) return;
-    Navigator.push(
-        context,
-        MaterialPageRoute(
-            builder: (_) => walls.length == 1
-                ? DetailsPage(wallpaper: walls.first, apply: news.apply)
-                : NewWallpapersPage(walls: walls)));
+    // also from above another page, as a notification can come at any time
+    walls.length == 1
+        ? Navigator.push(
+            context,
+            GrowRoute<void>(
+                DetailsPage(wallpaper: walls.first, apply: news.apply),
+                cover: Colors.black))
+        : growInto<void>(context, NewWallpapersPage(walls: walls),
+            fromHere: false);
   }
 
   Timer? _feed;
@@ -265,6 +270,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _feed?.cancel();
     News.onOpen = null;
     _pages.dispose();
+    _homeAgain.dispose();
     Resume.tab = 0; // signing in again starts on Home
     super.dispose();
   }
@@ -310,7 +316,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 : const BouncyPagePhysics(parent: BouncingScrollPhysics()),
             children: [
               for (final (i, page) in [
-                const HomeTab(),
+                HomeTab(toFirst: _homeAgain),
                 const CategoryPage(),
                 const Padding(
                     padding: EdgeInsets.only(bottom: 90),
@@ -339,6 +345,8 @@ class _HomeScreenState extends State<HomeScreen> {
   // Lands with a small bounce, which does not grow with the distance.
   Future<void> _goTo(int index) async {
     final steps = ((_pages.page ?? 0) - index).abs();
+    // Home while Home is open goes back to the first card
+    if (index == 0 && steps < 0.5) _homeAgain.value++;
     if (steps > 0.5) Buzz.tick();
     _jumps++;
     await _pages.animateToPage(index,

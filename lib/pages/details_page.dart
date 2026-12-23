@@ -17,6 +17,7 @@ import 'package:wallique/models/config_file.dart';
 import 'package:wallique/models/wallpaper_model.dart' as WALL;
 import 'package:wallique/pages/no_internet_page.dart';
 import 'package:wallique/utils/cached_network_image.dart';
+import 'package:wallique/utils/grow.dart';
 import 'package:wallique/utils/haptics.dart';
 import 'package:wallique/utils/motion.dart';
 import 'package:wallique/utils/resume.dart';
@@ -29,6 +30,7 @@ import 'package:wallique/widgets/done_dialog.dart';
 import 'package:wallique/widgets/glass.dart';
 import 'package:wallique/widgets/glass_button.dart';
 import 'package:wallique/widgets/glass_dialog.dart';
+import 'package:wallique/widgets/glide.dart';
 import 'package:wallique/widgets/screen_preview.dart';
 import 'package:wallique/widgets/similar_sheet.dart';
 import 'package:wallique/widgets/sliding_segments.dart';
@@ -54,6 +56,9 @@ class _DetailsPageState extends State<DetailsPage> {
   bool _busy = false; // a wallpaper is being applied or saved
   bool _sharing = false; // the card is being drawn
   bool _showControls = true;
+  bool _landed = false; // the page has opened, so the controls can come
+  Animation<double>? _opening;
+  final _glide = GlobalKey<GlideState>();
   PreviewMode _mode = PreviewMode.clean;
 
   List<Color> palette = [];
@@ -79,7 +84,28 @@ class _DetailsPageState extends State<DetailsPage> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_landed || _opening != null) return;
+    final route = ModalRoute.of(context);
+    final opening = route?.animation;
+    // out of sight for its first frame, a page says it has opened already
+    if (opening == null || (opening.isCompleted && !route!.offstage)) {
+      _landed = true;
+    } else {
+      _opening = opening..addStatusListener(_opened);
+    }
+  }
+
+  void _opened(AnimationStatus status) {
+    if (status != AnimationStatus.completed) return;
+    _opening?.removeStatusListener(_opened);
+    setState(() => _landed = true);
+  }
+
+  @override
   void dispose() {
+    _opening?.removeStatusListener(_opened);
     Resume.left(widget.wallpaper!);
     super.dispose();
   }
@@ -137,6 +163,9 @@ class _DetailsPageState extends State<DetailsPage> {
       // Back leaves editing first, without keeping the changes.
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && _editing) _stopAdjusting(keep: false);
+        // a changed picture would jump back to the small one of the card
+        final route = didPop ? ModalRoute.of(context) : null;
+        if (route is GrowRoute && _adjust.changed) route.plain = true;
       },
       child: _page(),
     );
@@ -146,7 +175,8 @@ class _DetailsPageState extends State<DetailsPage> {
     return Scaffold(
       backgroundColor: Colors.black,
       key: scaffoldKey,
-      body: Stack(
+      // not while the picture itself is moved with the finger
+      body: Glide(key: _glide, on: !_editing, child: Stack(
         fit: StackFit.expand,
         children: [
           GestureDetector(
@@ -215,7 +245,7 @@ class _DetailsPageState extends State<DetailsPage> {
           ),
           if (_editing) ..._editControls(),
         ],
-      ),
+      )),
     );
   }
 
@@ -448,8 +478,9 @@ class _DetailsPageState extends State<DetailsPage> {
     ]));
   }
 
-  // up opens "More like this"
+  // up opens "More like this", but not from a button: there the finger glides
   void _swiped(DragEndDetails d) {
+    if (_glide.currentState?.fromButton ?? false) return;
     if ((d.primaryVelocity ?? 0) < -350) _openSimilar();
   }
 
@@ -457,7 +488,7 @@ class _DetailsPageState extends State<DetailsPage> {
 
   // Slides the controls away so the whole wallpaper can be seen.
   Widget _hideable(Offset away, Widget child) => AnimatedSlide(
-        offset: _showControls && !_editing ? Offset.zero : away,
+        offset: _landed && _showControls && !_editing ? Offset.zero : away,
         duration: const Duration(milliseconds: 280),
         curve: Curves.easeOutCubic,
         child: child,
@@ -484,17 +515,16 @@ class _DetailsPageState extends State<DetailsPage> {
     return Stack(
       fit: StackFit.expand,
       children: [
-        Hero(
-          tag: widget.wallpaper!.name,
-          child: CachedNetworkImage(
-            imageUrl: widget.wallpaper!.thumbnail,
-            cacheManager: CustomCacheManager.instance,
-            memCacheWidth: 540,
-            fit: BoxFit.cover,
-            placeholder: (_, __) => const SizedBox.shrink(),
-            errorWidget: (_, __, ___) =>
-                const Center(child: Icon(Icons.error, color: Colors.white70)),
-          ),
+        CachedNetworkImage(
+          imageUrl: widget.wallpaper!.thumbnail,
+          cacheManager: CustomCacheManager.instance,
+          memCacheWidth: 540,
+          fit: BoxFit.cover,
+          // the same picture has just grown to here, so it is simply there
+          fadeInDuration: Duration.zero,
+          placeholder: (_, __) => const SizedBox.shrink(),
+          errorWidget: (_, __, ___) =>
+              const Center(child: Icon(Icons.error, color: Colors.white70)),
         ),
         CachedNetworkImage(
           imageUrl: widget.wallpaper!.url,
@@ -562,6 +592,7 @@ class _DetailsPageState extends State<DetailsPage> {
     return ClipRRect(
       borderRadius: radius,
       child: BackdropFilter(
+        enabled: !StillGlass.of(context),
         filter: ui.ImageFilter.blur(sigmaX: 26, sigmaY: 26),
         child: Container(
           padding: const EdgeInsets.all(12),
@@ -672,6 +703,7 @@ class _DetailsPageState extends State<DetailsPage> {
       onTap: _openSimilar,
       child: Bouncy(
         pressed: 0.97,
+        swipes: true, // this is where one swipes up
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: _openSimilar,
@@ -793,7 +825,7 @@ class _DetailsPageState extends State<DetailsPage> {
     return Semantics(
       button: true,
       label: 'Copy colour $hex',
-      child: GestureDetector(
+      child: Bouncy(pressed: 0.85, child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () async {
           Clipboard.setData(ClipboardData(text: hex));
@@ -820,7 +852,7 @@ class _DetailsPageState extends State<DetailsPage> {
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 

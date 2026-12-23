@@ -35,7 +35,6 @@ class SearchIconButton extends StatelessWidget {
 class SearchView extends StatefulWidget {
   final List<Wallpaper> source;
   final String hint;
-  final String tag;
   final VoidCallback onClose;
   final String query;
   final String? colour;
@@ -53,7 +52,6 @@ class SearchView extends StatefulWidget {
     Key? key,
     required this.source,
     required this.hint,
-    required this.tag,
     required this.onClose,
     required this.countLabel,
     required this.empty,
@@ -145,7 +143,6 @@ class _SearchViewState extends State<SearchView> {
                     // new results start at the top
                     key: ValueKey('$query|$_colour|$category'),
                     walls: results,
-                    tag: widget.tag,
                     bottom: widget.bottom,
                     onOpen: _used)),
           ),

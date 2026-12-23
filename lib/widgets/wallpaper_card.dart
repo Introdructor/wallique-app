@@ -6,7 +6,6 @@ import 'package:wallique/widgets/name_pill.dart';
 /// Picture with its name on glass inside it.
 class WallpaperCard extends StatelessWidget {
   final String imageUrl;
-  final String heroTag;
   final String title;
   final String? subtitle;
 
@@ -16,7 +15,6 @@ class WallpaperCard extends StatelessWidget {
   const WallpaperCard(
       {Key? key,
       required this.imageUrl,
-      required this.heroTag,
       required this.title,
       this.subtitle,
       this.shift})
@@ -25,11 +23,9 @@ class WallpaperCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Stack(fit: StackFit.expand, children: [
-      Hero(
-          tag: heroTag,
-          child: shift == null
-              ? cachedImage(imageUrl)
-              : ParallaxImage(url: imageUrl, shift: shift!)),
+      shift == null
+          ? cachedImage(imageUrl)
+          : ParallaxImage(url: imageUrl, shift: shift!),
       NamePill(
           imageUrl: imageUrl,
           name: title,

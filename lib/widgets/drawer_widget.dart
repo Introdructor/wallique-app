@@ -12,8 +12,10 @@ import 'package:wallique/models/config_file.dart';
 import 'package:wallique/pages/auto_wallpaper_page.dart';
 import 'package:wallique/utils/cached_network_image.dart';
 import 'package:wallique/utils/greeting.dart';
+import 'package:wallique/utils/grow.dart';
 import 'package:wallique/utils/motion.dart';
 import 'package:wallique/widgets/glass_dialog.dart';
+import 'package:wallique/widgets/glide.dart';
 import 'package:wallique/widgets/profile_card.dart';
 import 'package:wallique/widgets/rich_glass.dart';
 import 'package:wallique/widgets/sliding_segments.dart';
@@ -58,7 +60,7 @@ class DrawerWidget extends StatelessWidget {
               child: GestureDetector(
                 onTap: () {}, // taps on the card itself do not close it
                 child: RichGlass(
-                  child: SingleChildScrollView(
+                  child: Glide(child: SingleChildScrollView(
                     padding: const EdgeInsets.all(14),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -66,10 +68,7 @@ class DrawerWidget extends StatelessWidget {
                       children: [
                         _profile(context, close),
                         const SizedBox(height: 13),
-                        _AutoCard(onOpen: () {
-                          close();
-                          _openAuto();
-                        }),
+                        const _AutoCard(),
                         const SizedBox(height: 13),
                         const GlassGroup(child: _Appearance()),
                         const SizedBox(height: 13),
@@ -96,7 +95,7 @@ class DrawerWidget extends StatelessWidget {
                         ),
                       ],
                     ),
-                  ),
+                  )),
                 ),
               ),
             ),
@@ -105,9 +104,6 @@ class DrawerWidget extends StatelessWidget {
       ),
     );
   }
-
-  void _openAuto() => Navigator.push(
-      page, MaterialPageRoute(builder: (_) => const AutoWallpaperPage()));
 
   Widget _profile(BuildContext context, VoidCallback close) {
     final sb = context.watch<SignInBloc>();
@@ -160,19 +156,20 @@ class DrawerWidget extends StatelessWidget {
   }
 }
 
-/// The current wallpaper with the switch; a tap opens all settings.
+/// The current wallpaper with the switch; a tap opens all settings. The menu
+/// stays open below them, so that they can shrink back into this card.
 class _AutoCard extends StatelessWidget {
-  final VoidCallback onOpen;
-  const _AutoCard({required this.onOpen});
+  const _AutoCard();
 
   @override
   Widget build(BuildContext context) {
     final auto = context.watch<AutoBloc>();
     final wall = auto.now ?? auto.next;
+    void open() => growInto<void>(context, const AutoWallpaperPage());
     return Bouncy(
       pressed: 0.97,
       child: GestureDetector(
-        onTap: onOpen,
+        onTap: open,
         child: SizedBox(
           height: 150,
           child: Stack(fit: StackFit.expand, children: [
@@ -233,7 +230,8 @@ class _AutoCard extends StatelessWidget {
                     value: auto.on,
                     onChanged: (v) async {
                       Buzz.tap();
-                      if (!await auto.turn(v)) onOpen(); // nothing to show yet
+                      // nothing to show yet
+                      if (!await auto.turn(v) && context.mounted) open();
                     },
                   ),
                 ],
@@ -483,7 +481,7 @@ class _MenuRow extends StatelessWidget {
     final dark = scheme.brightness == Brightness.dark;
     // pastel icons need more depth on light glass
     final ink = dark ? color : Color.lerp(color, Colors.black, 0.45)!;
-    return InkWell(
+    final row = InkWell(
       onTap: onTap,
       child: SizedBox(
         height: 56,
@@ -518,5 +516,6 @@ class _MenuRow extends StatelessWidget {
         ),
       ),
     );
+    return onTap == null ? row : Bouncy(pressed: 0.97, child: row);
   }
 }

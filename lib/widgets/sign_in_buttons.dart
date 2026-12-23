@@ -113,6 +113,7 @@ class _FrostedPill extends StatelessWidget {
         painter: _ColoursPainter(scheme.primary.withOpacity(dark ? 0.55 : 0.42),
             scheme.tertiary.withOpacity(dark ? 0.50 : 0.38)),
         child: BackdropFilter(
+          enabled: !StillGlass.of(context),
           filter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
           child: CustomPaint(
             foregroundPainter: _EdgePainter(dark),

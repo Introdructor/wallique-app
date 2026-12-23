@@ -120,7 +120,6 @@ class _SimilarSheetState extends State<_SimilarSheet> {
                       : WallpaperGrid(
                           key: ValueKey(_by),
                           walls: walls,
-                          tag: 'similar',
                           side: 14,
                           bottom: media.padding.bottom + _below + 20),
                 ),

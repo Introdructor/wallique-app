@@ -14,6 +14,9 @@ class CardPager extends StatefulWidget {
 
   /// Follows the position while the cards slide.
   final ValueNotifier<double>? position;
+
+  /// Slides back to the first card whenever this changes.
+  final Listenable? toFirst;
   final Widget Function(BuildContext context, int index, double shift)
       itemBuilder;
 
@@ -23,7 +26,8 @@ class CardPager extends StatefulWidget {
       required this.itemBuilder,
       this.viewportFraction = 0.82,
       this.onPageChanged,
-      this.position})
+      this.position,
+      this.toFirst})
       : super(key: key);
 
   @override
@@ -38,6 +42,7 @@ class _CardPagerState extends State<CardPager> {
   void initState() {
     super.initState();
     _pages.addListener(_follow);
+    widget.toFirst?.addListener(_toFirst);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _follow();
     });
@@ -49,8 +54,28 @@ class _CardPagerState extends State<CardPager> {
     }
   }
 
+  bool _returning = false; // the cards on the way stay quiet
+
+  Future<void> _toFirst() async {
+    if (!_pages.hasClients || (_pages.page ?? 0) < 0.5) return;
+    Buzz.tick();
+    _returning = true;
+    await _pages.animateToPage(0,
+        duration: const Duration(milliseconds: 520), curve: Springs.over);
+    _returning = false;
+  }
+
+  @override
+  void didUpdateWidget(CardPager old) {
+    super.didUpdateWidget(old);
+    if (old.toFirst == widget.toFirst) return;
+    old.toFirst?.removeListener(_toFirst);
+    widget.toFirst?.addListener(_toFirst);
+  }
+
   @override
   void dispose() {
+    widget.toFirst?.removeListener(_toFirst);
     _pages.dispose();
     super.dispose();
   }
@@ -62,7 +87,7 @@ class _CardPagerState extends State<CardPager> {
       physics: const BouncyPagePhysics(parent: BouncingScrollPhysics()),
       itemCount: widget.count,
       onPageChanged: (i) {
-        Buzz.tick(); // a card snapped into place
+        if (!_returning) Buzz.tick(); // a card snapped into place
         widget.onPageChanged?.call(i);
       },
       itemBuilder: (context, i) => AnimatedBuilder(

@@ -5,7 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:wallique/utils/haptics.dart';
 import 'package:wallique/bloc/data_bloc.dart';
 import 'package:wallique/models/wallpaper_model.dart';
-import 'package:wallique/pages/details_page.dart';
+import 'package:wallique/utils/grow.dart';
 import 'package:wallique/utils/motion.dart';
 import 'package:wallique/utils/picker.dart';
 import 'package:wallique/widgets/card_pager.dart';
@@ -127,8 +127,7 @@ class _Switcher extends StatelessWidget {
 /// Full-size swipeable cards with a position counter.
 class _Deck extends StatefulWidget {
   final List<Wallpaper> picks;
-  final String tag;
-  const _Deck(this.picks, this.tag, {Key? key}) : super(key: key);
+  const _Deck(this.picks, {Key? key}) : super(key: key);
 
   @override
   State<_Deck> createState() => _DeckState();
@@ -147,18 +146,16 @@ class _DeckState extends State<_Deck> {
           onPageChanged: (i) => setState(() => _page = i),
           itemBuilder: (context, i, shift) => Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-            child: GestureDetector(
-              onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (context) =>
-                          DetailsPage(wallpaper: picks[i]))),
-              child: WallpaperCard(
-                  imageUrl: picks[i].thumbnail,
-                  heroTag: '${widget.tag}-$i',
-                  shift: shift,
-                  title: picks[i].name,
-                  subtitle: picks[i].collections),
+            child: Builder(
+              builder: (card) => GestureDetector(
+                onTap: () => openWallpaper(card, picks[i],
+                    zoom: ParallaxImage.zoom),
+                child: WallpaperCard(
+                    imageUrl: picks[i].thumbnail,
+                    shift: shift,
+                    title: picks[i].name,
+                    subtitle: picks[i].collections),
+              ),
             ),
           ),
         ),
@@ -216,7 +213,7 @@ class _DailyPicksState extends State<_DailyPicks> with WidgetsBindingObserver {
   }
 
   @override
-  Widget build(BuildContext context) => _Deck(_picks, 'daily');
+  Widget build(BuildContext context) => _Deck(_picks);
 }
 
 /// Five random wallpapers, with a short pause between shuffles.
@@ -274,7 +271,7 @@ class _ShuffleState extends State<_Shuffle> {
         child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 350),
           // a new key starts each shuffle at the first card
-          child: _Deck(_picks, 'shuffle$_round', key: ValueKey(_round)),
+          child: _Deck(_picks, key: ValueKey(_round)),
         ),
       ),
       Padding(

@@ -5,9 +5,11 @@ import 'package:wallique/bloc/sign_in_bloc.dart';
 import 'package:wallique/bloc/user_bloc.dart';
 import 'package:wallique/pages/sign_in_page.dart';
 import 'package:wallique/utils/greeting.dart';
+import 'package:wallique/utils/grow.dart';
 import 'package:wallique/utils/motion.dart';
 import 'package:wallique/utils/next_screen.dart';
 import 'package:wallique/widgets/glass_dialog.dart';
+import 'package:wallique/widgets/glide.dart';
 import 'package:wallique/widgets/rich_glass.dart';
 
 /// Who is signed in, with Log out; guests get Sign in instead.
@@ -22,7 +24,7 @@ Future<void> showProfileCard(BuildContext page) {
       // The theme's own outline would show behind the glass one.
       shape: const RoundedRectangleBorder(),
       insetPadding: const EdgeInsets.symmetric(horizontal: 30, vertical: 24),
-      child: RichGlass(child: _ProfileCard(page)),
+      child: RichGlass(child: Glide(child: _ProfileCard(page))),
     ),
   );
 }
@@ -57,7 +59,7 @@ class _ProfileCardState extends State<_ProfileCard> {
           GlassAction('Log out', () async {
             await sb.userSignOut();
             navigator.pushAndRemoveUntil(
-                MaterialPageRoute(builder: (_) => const SignInPage()),
+                GrowRoute<void>(const SignInPage()),
                 (route) => false);
           }, icon: Icons.logout_rounded, danger: true),
           GlassAction('Stay', () {}),

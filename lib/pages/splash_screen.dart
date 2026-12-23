@@ -6,6 +6,7 @@ import 'package:wallique/bloc/sign_in_bloc.dart';
 import 'package:wallique/pages/details_page.dart';
 import 'package:wallique/pages/home_page.dart';
 import 'package:wallique/pages/sign_in_page.dart';
+import 'package:wallique/utils/grow.dart';
 import 'package:wallique/utils/resume.dart';
 import 'package:wallique/widgets/wallique_name.dart';
 
@@ -38,10 +39,8 @@ class _SplashScreenState extends State<SplashScreen>
     Timer(const Duration(seconds: 1), () {
       final navigator = Navigator.of(context);
       sb.isSignedIn == false && sb.guestUser == false
-          ? navigator.pushReplacement(MaterialPageRoute(
-              builder: (BuildContext context) => const SignInPage()))
-          : navigator.pushReplacement(MaterialPageRoute(
-              builder: (BuildContext context) => const HomeScreen()));
+          ? navigator.pushReplacement(GrowRoute<void>(const SignInPage()))
+          : navigator.pushReplacement(GrowRoute<void>(const HomeScreen()));
     });
   }
 
@@ -63,8 +62,8 @@ class _SplashScreenState extends State<SplashScreen>
     }
     navigator.pushReplacement(_AtOnce(const HomeScreen()));
     if (wall != null) {
-      navigator.push(
-          MaterialPageRoute(builder: (_) => DetailsPage(wallpaper: wall)));
+      navigator.push(GrowRoute<void>(DetailsPage(wallpaper: wall),
+          cover: Colors.black));
     }
   }
 

@@ -3,7 +3,7 @@ import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:provider/provider.dart';
 import 'package:wallique/bloc/data_bloc.dart';
 import 'package:wallique/models/wallpaper_model.dart';
-import 'package:wallique/pages/details_page.dart';
+import 'package:wallique/utils/grow.dart';
 import 'package:wallique/utils/motion.dart';
 import 'package:wallique/utils/staggered.dart';
 import 'package:wallique/widgets/wallpaper_card.dart';
@@ -36,20 +36,18 @@ class CategoryItemPage extends StatelessWidget {
               15, 15, 15, MediaQuery.of(context).padding.bottom + 24),
           itemCount: walls.length,
           itemBuilder: staggered((context, i) => WavyRow(
-              row: i ~/ 2, child: Bouncy(child: _card(context, walls[i], i)))),
+              row: i ~/ 2, child: Bouncy(child: _card(walls[i])))),
         ),
       ),
     );
   }
 
-  Widget _card(BuildContext context, Wallpaper wall, int i) {
-    return GestureDetector(
-      onTap: () => Navigator.push(context,
-          MaterialPageRoute(builder: (_) => DetailsPage(wallpaper: wall))),
-      child: WallpaperCard(
-          imageUrl: wall.thumbnail,
-          heroTag: 'category$i',
-          title: wall.name),
+  Widget _card(Wallpaper wall) {
+    return Builder(
+      builder: (card) => GestureDetector(
+        onTap: () => openWallpaper(card, wall),
+        child: WallpaperCard(imageUrl: wall.thumbnail, title: wall.name),
+      ),
     );
   }
 }

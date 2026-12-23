@@ -15,7 +15,6 @@ class NewWallpapersPage extends StatelessWidget {
         padding: const EdgeInsets.only(top: 8),
         child: WallpaperGrid(
             walls: walls,
-            tag: 'new',
             bottom: MediaQuery.of(context).padding.bottom + 24),
       ),
     );

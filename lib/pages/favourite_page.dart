@@ -11,6 +11,7 @@ import 'package:wallique/models/wallpaper_model.dart';
 import 'package:wallique/pages/no_data_page.dart';
 import 'package:wallique/pages/search_page.dart';
 import 'package:wallique/pages/sign_in_page.dart';
+import 'package:wallique/utils/grow.dart';
 import 'package:wallique/utils/wallpaper_search.dart';
 import 'package:wallique/widgets/search_view.dart';
 import 'package:wallique/widgets/wallpaper_tile.dart';
@@ -115,7 +116,7 @@ class _FavouritePageState extends State<FavouritePage> {
                 ),
                 Expanded(
                     child: WallpaperGrid(
-                        walls: saved, tag: 'saved', bottom: _bottom)),
+                        walls: saved, bottom: _bottom)),
               ]),
               action:
                   SearchIconButton(onTap: () => savedSearchOpen.value = true)),
@@ -130,7 +131,6 @@ class _FavouritePageState extends State<FavouritePage> {
         child: SearchView(
           source: saved,
           hint: 'Search ${saved.length} saved',
-          tag: 'saved',
           bottom: _bottom,
           onClose: () => savedSearchOpen.value = false,
           countLabel: (found, _) => found == saved.length
@@ -179,7 +179,7 @@ class _FavouritePageState extends State<FavouritePage> {
             style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13.5)),
         if (found > 0) ...[
           const SizedBox(height: 24),
-          FilledButton.icon(
+          Builder(builder: (button) => FilledButton.icon(
             style: FilledButton.styleFrom(
               minimumSize: const Size(0, 50),
               padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -189,17 +189,14 @@ class _FavouritePageState extends State<FavouritePage> {
             ),
             onPressed: () {
               FocusScope.of(context).unfocus();
-              Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (_) =>
-                          SearchPage(query: query, colour: colour)));
+              growInto<void>(button, SearchPage(query: query, colour: colour),
+                  radius: 25);
             },
             icon: const Icon(Icons.search_rounded, size: 20),
             label: const Text('Search all wallpapers',
                 style: TextStyle(
                     fontFamily: 'Poppins', fontWeight: FontWeight.w600)),
-          ),
+          )),
         ],
       ]),
     );
@@ -215,7 +212,7 @@ class _FavouritePageState extends State<FavouritePage> {
             final navigator = Navigator.of(context, rootNavigator: true);
             await sb.userSignOut();
             navigator.pushAndRemoveUntil(
-                MaterialPageRoute(builder: (_) => const SignInPage()),
+                GrowRoute<void>(const SignInPage()),
                 (route) => false);
           },
           child: const Text('Sign in again'),

@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wallique/bloc/data_bloc.dart';
 import 'package:wallique/pages/category/category_item_page.dart';
 import 'package:wallique/pages/no_data_page.dart';
+import 'package:wallique/utils/grow.dart';
 import 'package:wallique/utils/motion.dart';
 import 'package:wallique/widgets/category_banner.dart';
 import 'package:wallique/widgets/search_view.dart';
@@ -54,7 +55,6 @@ class _SearchPageState extends State<SearchPage> {
         child: SearchView(
           source: db.allWallpapers,
           hint: 'Search ${db.allWallpapers.length} wallpapers',
-          tag: 'search',
           query: widget.query,
           colour: widget.colour,
           bottom: MediaQuery.of(context).padding.bottom + 24,
@@ -117,15 +117,12 @@ class _SearchPageState extends State<SearchPage> {
                 mainAxisExtent: 104),
             delegate: SliverChildBuilderDelegate((context, i) {
               final name = db.categories[i]['name']!;
-              return WavyRow(row: i ~/ 2, child: Bouncy(child: GestureDetector(
+              return WavyRow(row: i ~/ 2, child: Bouncy(child: Builder(builder: (banner) => GestureDetector(
                 onTap: () {
                   // or the keyboard would pop up again on the way back
                   FocusScope.of(context).unfocus();
-                  Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) => CategoryItemPage(
-                              title: name, selectedCatagory: name)));
+                  growInto<void>(banner,
+                      CategoryItemPage(title: name, selectedCatagory: name));
                 },
                 child: CategoryBanner(
                   imageUrl: db.categories[i]['thumbnail']!,
@@ -134,7 +131,7 @@ class _SearchPageState extends State<SearchPage> {
                       .where((w) => w.collections == name)
                       .length,
                 ),
-              )));
+              ))));
             }, childCount: db.categories.length),
           ),
         ),

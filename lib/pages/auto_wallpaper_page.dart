@@ -108,7 +108,7 @@ class _AutoWallpaperPageState extends State<AutoWallpaperPage>
           children: [
             _header(auto),
             // not dimmed, as it should be read before this is switched on
-            _folding(auto.showWarning
+            Fold(auto.showWarning
                 ? _note(
                     icon: Icons.lock_reset_rounded,
                     title: 'Your lock screen may reset',
@@ -198,11 +198,9 @@ class _AutoWallpaperPageState extends State<AutoWallpaperPage>
             const ['Saved', 'Categories', 'All'],
             auto.source.index,
             (i) => _source(auto, AutoSource.values[i])),
-        AnimatedSize(
-          duration: const Duration(milliseconds: 220),
-          alignment: Alignment.topCenter,
-          child: auto.source != AutoSource.categories
-              ? const SizedBox(width: double.infinity)
+        Fold(
+          auto.source != AutoSource.categories
+              ? null
               : Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Bouncy(
@@ -262,7 +260,7 @@ class _AutoWallpaperPageState extends State<AutoWallpaperPage>
             ),
           ),
         ),
-        _folding(auto.showTip
+        Fold(auto.showTip
             ? _note(
                 icon: Icons.battery_alert_rounded,
                 title: 'Your phone may stop this',
@@ -370,13 +368,6 @@ class _AutoWallpaperPageState extends State<AutoWallpaperPage>
   }
 
   // Shown on phones known for stopping apps in the background.
-  /// Opens and closes softly when [child] comes and goes.
-  Widget _folding(Widget? child) => AnimatedSize(
-        duration: const Duration(milliseconds: 220),
-        alignment: Alignment.topCenter,
-        child: child ?? const SizedBox(width: double.infinity),
-      );
-
   Widget _note(
       {required IconData icon,
       required String title,
