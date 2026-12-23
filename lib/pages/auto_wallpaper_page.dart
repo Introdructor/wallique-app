@@ -56,6 +56,7 @@ class _AutoWallpaperPageState extends State<AutoWallpaperPage>
   Future<void> _turn(AutoBloc auto, bool on) async {
     Buzz.tap();
     if (!await auto.turn(on) && mounted) {
+      Buzz.fail();
       _say('No wallpapers to choose from yet. Check your connection.');
     }
   }
@@ -84,7 +85,7 @@ class _AutoWallpaperPageState extends State<AutoWallpaperPage>
   Future<void> _changeNow(AutoBloc auto) async {
     final changed = await auto.changeNow();
     if (!mounted) return;
-    if (changed) Buzz.success();
+    changed ? Buzz.success() : Buzz.fail();
     _say(changed
         ? 'Wallpaper changed'
         : 'Could not change it. Check your connection.');

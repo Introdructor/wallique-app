@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:wallique/utils/cached_network_image.dart';
+import 'package:wallique/utils/haptics.dart';
 import 'package:wallique/utils/motion.dart';
 import 'package:wallique/widgets/shimmer_loading_widget.dart';
 
@@ -41,7 +42,10 @@ class _CardPagerState extends State<CardPager> {
       controller: _pages,
       physics: const BouncyPagePhysics(parent: BouncingScrollPhysics()),
       itemCount: widget.count,
-      onPageChanged: widget.onPageChanged,
+      onPageChanged: (i) {
+        Buzz.tick(); // a card snapped into place
+        widget.onPageChanged?.call(i);
+      },
       itemBuilder: (context, i) => AnimatedBuilder(
         animation: _pages,
         builder: (context, _) {

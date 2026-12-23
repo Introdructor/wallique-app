@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:wallique/utils/haptics.dart';
 import 'package:wallique/widgets/glass.dart';
 
@@ -252,7 +251,7 @@ class _JellyScrollState extends State<JellyScroll>
     if (widget.onRefresh != null && n is ScrollUpdateNotification) {
       if (n.dragDetails != null) {
         final armed = pull > _threshold;
-        if (armed && !_armed) HapticFeedback.mediumImpact();
+        if (armed && !_armed) Buzz.firm();
         _armed = armed;
       } else if (_armed) {
         _refresh(); // the finger let go far enough down

@@ -10,6 +10,8 @@ import 'package:wallique/bloc/sign_in_bloc.dart';
 import 'package:wallique/bloc/user_bloc.dart';
 import 'package:provider/provider.dart';
 import 'package:wallique/pages/splash_screen.dart';
+import 'package:wallique/utils/haptics.dart';
+import 'package:wallique/widgets/theme_reveal.dart';
 
 final themeController = ThemeController();
 
@@ -17,6 +19,7 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
   await themeController.load();
+  await Buzz.load();
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp])
       .then((value) => runApp(const MyApp()));
 }
@@ -41,6 +44,7 @@ class MyApp extends StatelessWidget {
           builder: (light, dark) {
             const brand = Color(0xfff80759);
             final you = themeController.materialYou;
+            themeController.hasWallpaperColours = light != null;
             return MaterialApp(
               debugShowCheckedModeBanner: false,
               theme: buildTheme(
@@ -48,6 +52,8 @@ class MyApp extends StatelessWidget {
               darkTheme: buildTheme(
                   Brightness.dark, you ? dark?.primary ?? brand : brand),
               themeMode: themeController.mode,
+              themeAnimationDuration: Duration.zero, // ThemeReveal does it
+              builder: (context, child) => ThemeReveal.wrap(child!),
               home: const AppBackground(child: SplashScreen()),
             );
           },

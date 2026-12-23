@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 class ThemeController extends ChangeNotifier {
   ThemeMode mode = ThemeMode.system;
   bool materialYou = true;
+  bool hasWallpaperColours = false; // Android 12 and newer
 
   Future<void> load() async {
     final p = await SharedPreferences.getInstance();

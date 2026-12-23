@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -13,6 +15,7 @@ import 'package:wallique/utils/motion.dart';
 import 'package:wallique/widgets/profile_card.dart';
 import 'package:wallique/widgets/rich_glass.dart';
 import 'package:wallique/widgets/sliding_segments.dart';
+import 'package:wallique/widgets/theme_reveal.dart';
 
 /// Side menu: a floating glass card that is only as tall as it needs to be.
 class DrawerWidget extends StatelessWidget {
@@ -240,14 +243,57 @@ class _AutoCard extends StatelessWidget {
   }
 }
 
-class _Appearance extends StatelessWidget {
+class _Appearance extends StatefulWidget {
   const _Appearance();
 
+  @override
+  State<_Appearance> createState() => _AppearanceState();
+}
+
+class _AppearanceState extends State<_Appearance>
+    with SingleTickerProviderStateMixin {
   static const _modes = [
     (ThemeMode.light, 'Day'),
     (ThemeMode.dark, 'Night'),
     (ThemeMode.system, 'Auto'),
   ];
+
+  final _choices = GlobalKey();
+  final _youSwitch = GlobalKey();
+  late final AnimationController _picked; // the move of the chosen icon
+  int _last = -1;
+
+  @override
+  void initState() {
+    super.initState();
+    _picked = AnimationController(
+        vsync: this, duration: const Duration(milliseconds: 1200), value: 1);
+  }
+
+  @override
+  void dispose() {
+    _picked.dispose();
+    super.dispose();
+  }
+
+  /// A point of a widget on screen; [across] goes from 0 to 1.
+  Offset _on(GlobalKey key, double across) {
+    final box = key.currentContext!.findRenderObject() as RenderBox;
+    return box.localToGlobal(
+        Offset(box.size.width * across, box.size.height / 2));
+  }
+
+  void _choose(int i) {
+    if (_modes[i].$1 == themeController.mode) return;
+    _last = i;
+    _picked.forward(from: 0);
+    switchLook(_on(_choices, (i + 0.5) / _modes.length), mode: _modes[i].$1);
+  }
+
+  void _you(bool value) {
+    Buzz.tap();
+    switchLook(_on(_youSwitch, 0.5), you: value);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -260,6 +306,7 @@ class _Appearance extends StatelessWidget {
           color: const Color(0xFFC3BDF7),
           label: 'Appearance',
           trailing: Container(
+            key: _choices,
             width: 116,
             padding: const EdgeInsets.all(3),
             decoration: BoxDecoration(
@@ -273,26 +320,18 @@ class _Appearance extends StatelessWidget {
               selected:
                   _modes.indexWhere((m) => m.$1 == themeController.mode),
               labels: [for (final m in _modes) m.$2],
-              onSelect: (i) => themeController.update(newMode: _modes[i].$1),
-              itemBuilder: (context, i, amount) {
-                final color =
-                    Color.lerp(scheme.onSurface, scheme.primary, amount)!;
-                return Center(
-                  child: i == 2
-                      ? Text('Auto',
-                          textScaler: TextScaler.noScaling,
-                          style: TextStyle(
-                              color: color,
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600))
-                      : Icon(
-                          i == 0
-                              ? Icons.light_mode_outlined
-                              : Icons.dark_mode_outlined,
-                          size: 17,
-                          color: color),
-                );
-              },
+              onSelect: _choose,
+              itemBuilder: (context, i, amount) => Center(
+                child: AnimatedBuilder(
+                  animation: _picked,
+                  builder: (context, _) => _modeIcon(
+                      i,
+                      Color.lerp(scheme.onSurface, scheme.primary, amount)!,
+                      i == _last && _picked.isAnimating
+                          ? _picked.value * 1.2
+                          : null),
+                ),
+              ),
             ),
           ),
         ),
@@ -301,23 +340,86 @@ class _Appearance extends StatelessWidget {
           icon: Icons.water_drop_outlined,
           color: const Color(0xFFF0A6DC),
           label: 'Material You',
-          onTap: () {
-            Buzz.tap();
-            themeController.update(you: !themeController.materialYou);
-          },
-          trailing: Transform.scale(
-            scale: 0.85,
-            alignment: Alignment.centerRight,
-            child: Switch(
-                value: themeController.materialYou,
-                onChanged: (v) {
-                  Buzz.tap();
-                  themeController.update(you: v);
-                }),
-          ),
+          onTap: () => _you(!themeController.materialYou),
+          trailing: _switch(themeController.materialYou, _you, _youSwitch),
+        ),
+        const _Line(),
+        _MenuRow(
+          icon: Icons.vibration_rounded,
+          color: const Color(0xFF8FD3E8),
+          label: 'Vibration',
+          onTap: () => _vibration(!Buzz.on),
+          trailing: _switch(Buzz.on, _vibration),
         ),
       ]),
     );
+  }
+
+  void _vibration(bool value) {
+    Buzz.turn(value);
+    setState(() {});
+  }
+
+  Widget _switch(bool value, ValueChanged<bool> onChanged, [Key? key]) =>
+      Transform.scale(
+        key: key,
+        scale: 0.85,
+        alignment: Alignment.centerRight,
+        child: Switch(value: value, onChanged: onChanged),
+      );
+
+  /// [t] is seconds since it was chosen, or null at rest. The sun spins, the
+  /// moon rocks, and "Auto" shows for a moment which of the two it picked.
+  Widget _modeIcon(int i, Color color, double? t) {
+    double part(double from, double length) =>
+        (((t ?? 0) - from) / length).clamp(0.0, 1.0).toDouble();
+    final turn = part(0, 0.75);
+    if (i < 2) {
+      return Transform.rotate(
+        angle: t == null
+            ? 0
+            : i == 0
+                ? pi * Curves.easeOutCubic.transform(turn)
+                : -0.49 * sin(2 * pi * turn),
+        child: Transform.scale(
+          scale: t == null ? 1 : 1 + 0.25 * sin(pi * turn),
+          child: Icon(
+              i == 0 ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+              size: 17,
+              color: color),
+        ),
+      );
+    }
+    final shown = t == null ? 0.0 : part(0, 0.22) * (1 - part(0.95, 0.25));
+    final dark = WidgetsBinding
+            .instance.platformDispatcher.platformBrightness ==
+        Brightness.dark;
+    return Stack(alignment: Alignment.center, children: [
+      Opacity(
+        opacity: 1 - shown,
+        child: Transform.scale(
+          scale: 1 - 0.4 * shown,
+          child: Text('Auto',
+              textScaler: TextScaler.noScaling,
+              style: TextStyle(
+                  color: color, fontSize: 11.5, fontWeight: FontWeight.w600)),
+        ),
+      ),
+      if (shown > 0)
+        Opacity(
+          opacity: shown,
+          child: Transform.rotate(
+            angle: (shown - 1) * pi / 2,
+            child: Transform.scale(
+              scale: 0.4 + 0.6 * shown,
+              child: Icon(
+                  dark ? Icons.dark_mode_outlined : Icons.light_mode_outlined,
+                  size: 17,
+                  color: color),
+            ),
+          ),
+        ),
+    ]);
   }
 }
 

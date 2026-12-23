@@ -18,12 +18,16 @@ import 'package:flutter/services.dart';
 
 import 'package:provider/provider.dart';
 
+import 'package:wallique/bloc/data_bloc.dart';
 import 'package:wallique/bloc/internet_bloc.dart';
 import 'package:wallique/bloc/sign_in_bloc.dart';
 import 'package:wallique/bloc/user_bloc.dart';
 import 'package:wallique/models/config_file.dart';
 import 'package:wallique/models/wallpaper_model.dart' as WALL;
 import 'package:wallique/pages/no_internet_page.dart';
+import 'package:wallique/utils/cached_network_image.dart';
+import 'package:wallique/utils/similar.dart';
+import 'package:wallique/widgets/similar_sheet.dart';
 
 class DetailsPage extends StatefulWidget {
   final WALL.Wallpaper? wallpaper;
@@ -107,6 +111,7 @@ class _DetailsPageState extends State<DetailsPage> {
           GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () => setState(() => _showControls = !_showControls),
+            onVerticalDragEnd: _swiped,
             child: _wallpaper(),
           ),
           ScreenPreview(_mode),
@@ -135,12 +140,21 @@ class _DetailsPageState extends State<DetailsPage> {
             left: 16,
             right: 16,
             bottom: MediaQuery.of(context).padding.bottom + 16,
-            child: _hideable(const Offset(0, 1.5), _panel()),
+            child: _hideable(
+                const Offset(0, 1.5),
+                GestureDetector(onVerticalDragEnd: _swiped, child: _panel())),
           ),
         ],
       ),
     );
   }
+
+  // up opens "More like this"
+  void _swiped(DragEndDetails d) {
+    if ((d.primaryVelocity ?? 0) < -350) _openSimilar();
+  }
+
+  void _openSimilar() => showSimilar(context, widget.wallpaper!);
 
   // Slides the controls away so the whole wallpaper can be seen.
   Widget _hideable(Offset away, Widget child) => AnimatedSlide(
@@ -302,7 +316,80 @@ class _DetailsPageState extends State<DetailsPage> {
                     round: true,
                     onTap: _busy ? null : handleDownload),
               ]),
+              _similarRow(),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _similarRow() {
+    final db = context.watch<DataBloc>();
+    final first = similarTo(widget.wallpaper!, db.allWallpapers, db.colours,
+            Likeness.best)
+        .take(3)
+        .toList();
+    if (first.isEmpty) return const SizedBox.shrink();
+    return Semantics(
+      button: true,
+      label: 'More like this',
+      excludeSemantics: true,
+      onTap: _openSimilar,
+      child: Bouncy(
+        pressed: 0.97,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: _openSimilar,
+          child: Container(
+            height: 44,
+            margin: const EdgeInsets.fromLTRB(2, 10, 2, 0),
+            padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
+            decoration: BoxDecoration(
+                border: Border(
+                    top: BorderSide(color: Colors.white.withOpacity(0.14)))),
+            child: Row(children: [
+              SizedBox(
+                width: 22.0 + 13 * (first.length - 1),
+                height: 30,
+                child: Stack(children: [
+                  for (var i = 0; i < first.length; i++)
+                    Positioned(
+                      left: 13.0 * i,
+                      width: 22,
+                      height: 30,
+                      child: Container(
+                        foregroundDecoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(7),
+                          border: Border.all(
+                              color: Colors.white.withOpacity(0.65),
+                              width: 1.4),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(7),
+                          child: CachedNetworkImage(
+                              imageUrl: first[i].thumbnail,
+                              cacheManager: CustomCacheManager.instance,
+                              memCacheWidth: 90,
+                              fit: BoxFit.cover,
+                              errorWidget: (_, __, ___) =>
+                                  const ColoredBox(color: Colors.white24)),
+                        ),
+                      ),
+                    ),
+                ]),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Text('More like this',
+                    style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600)),
+              ),
+              const Icon(Icons.keyboard_arrow_up_rounded,
+                  size: 21, color: Colors.white),
+            ]),
           ),
         ),
       ),
@@ -399,6 +486,7 @@ class _DetailsPageState extends State<DetailsPage> {
     await ib.checkInternet();
     if (!mounted) return;
     if (ib.hasInternet == false) {
+      Buzz.fail();
       setState(() => altProgress = 'Check your internet connection!');
     } else {
       openSetDialog();
@@ -451,6 +539,8 @@ class _DetailsPageState extends State<DetailsPage> {
             message: 'On your $place',
             home: home,
             lock: lock);
+      } else {
+        Buzz.fail();
       }
     }, onError: (error) {
       if (kDebugMode) print("Wallpaper download failed: $error");
@@ -516,6 +606,7 @@ class _DetailsPageState extends State<DetailsPage> {
     try {
       await favourites.toggleAccount(widget.wallpaper!, sb.uid!);
     } catch (e) {
+      Buzz.fail();
       setState(() => altProgress = 'Could not update your saved items');
     }
   }
@@ -525,6 +616,7 @@ class _DetailsPageState extends State<DetailsPage> {
     final ib = context.read<InternetBloc>();
     await ib.checkInternet();
     if (!ib.hasInternet) {
+      Buzz.fail();
       setState(() => altProgress = "Check your Internet Connection!");
       return;
     }
@@ -555,6 +647,7 @@ class _DetailsPageState extends State<DetailsPage> {
     } catch (e) {
       if (kDebugMode) print("Download failed: $e");
     } finally {
+      if (note.isNotEmpty) Buzz.fail();
       setState(() {
         _busy = false;
         altProgress = note;

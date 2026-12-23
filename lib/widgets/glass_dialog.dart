@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:wallique/utils/haptics.dart';
 import 'package:wallique/widgets/glass.dart';
 
 class GlassAction {
@@ -86,6 +87,7 @@ Future<void> showGlassDialog(
                               color: scheme.onSurface.withOpacity(0.14)),
                         ),
                         onPressed: () {
+                          a.danger ? Buzz.firm() : Buzz.tap();
                           Navigator.pop(dialog);
                           a.onTap();
                         },
