@@ -104,9 +104,13 @@ class _FloatingTabBarState extends State<FloatingTabBar>
 
   @override
   Widget build(BuildContext context) {
-    return Glass(
-      radius: BorderRadius.circular(26),
-      child: Padding(
+    return Stack(clipBehavior: Clip.none, children: [
+      // on its own below the tabs, as it would cut off the glow of the bubble
+      Positioned.fill(
+        child: Glass(
+            radius: BorderRadius.circular(26), child: const SizedBox.expand()),
+      ),
+      Padding(
         padding: const EdgeInsets.all(4),
         child: LayoutBuilder(
           builder: (context, box) => GestureDetector(
@@ -132,7 +136,7 @@ class _FloatingTabBarState extends State<FloatingTabBar>
           ),
         ),
       ),
-    );
+    ]);
   }
 
   Widget _content(double width) {
@@ -145,7 +149,7 @@ class _FloatingTabBarState extends State<FloatingTabBar>
           // stretches like liquid on the way
           widthFactor: 0.25 * (1 + 0.10 * stretch),
           heightFactor: 1 - 0.10 * stretch,
-          child: GlassBubble(radius: 22, pressed: _drag != null),
+          child: GlassBubble(radius: 22, pressed: _drag != null, glow: true),
         ),
       ),
       if (_ring.isAnimating)

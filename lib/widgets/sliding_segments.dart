@@ -8,7 +8,12 @@ import 'package:wallique/utils/motion.dart';
 class GlassBubble extends StatelessWidget {
   final double radius;
   final bool pressed;
-  const GlassBubble({Key? key, required this.radius, this.pressed = false})
+
+  /// A clearer halo and tint in the accent colour. The halo reaches outside,
+  /// so nothing around the bubble may cut it off.
+  final bool glow;
+  const GlassBubble(
+      {Key? key, required this.radius, this.pressed = false, this.glow = false})
       : super(key: key);
 
   @override
@@ -23,7 +28,11 @@ class GlassBubble extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(borderRadius: corners, boxShadow: [
           BoxShadow(
-              color: scheme.primary.withOpacity(0.16),
+              color: scheme.primary.withOpacity(!glow
+                  ? 0.16
+                  : dark
+                      ? 0.25
+                      : 0.34),
               blurRadius: 12,
               blurStyle: BlurStyle.outer),
         ]),
@@ -37,12 +46,19 @@ class GlassBubble extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [
-                    Color.alphaBlend(
-                        Colors.white.withOpacity(dark ? 0.14 : 0.60),
-                        scheme.primary.withOpacity(0.22)),
-                    scheme.primary.withOpacity(0.14),
-                  ],
+                  colors: glow
+                      ? [
+                          Colors.white.withOpacity(dark ? 0.20 : 1),
+                          dark
+                              ? scheme.primary.withOpacity(0.18)
+                              : Color.lerp(Colors.white, scheme.primary, 0.26)!,
+                        ]
+                      : [
+                          Color.alphaBlend(
+                              Colors.white.withOpacity(dark ? 0.14 : 0.60),
+                              scheme.primary.withOpacity(0.22)),
+                          scheme.primary.withOpacity(0.14),
+                        ],
                 ),
                 border: Border.all(
                     color: Colors.white.withOpacity(dark ? 0.24 : 0.85)),
