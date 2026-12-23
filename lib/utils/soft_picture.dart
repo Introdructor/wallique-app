@@ -144,6 +144,37 @@ class SoftPicture {
     return color.withOpacity(most.clamp(0.0, 1.0).toDouble());
   }
 
+  /// White that clear glass adds to the picture behind it.
+  static const frost = 0.14;
+
+  /// The least shade that keeps white text on clear glass over [label] easy to
+  /// read. Most pictures need none or very little.
+  Color shadeFor(Size card, Rect label) {
+    const shade = Color(0xFF0C0E12);
+    final at = place(card);
+    var most = 0.0;
+    for (var i = 0; i < 5; i++) {
+      final x = label.left + label.width * (i + 0.5) / 5;
+      final px = ((x - at.left) / at.width * image.width)
+          .floor()
+          .clamp(0, image.width - 1);
+      final py = ((label.center.dy - at.top) / at.height * image.height)
+          .floor()
+          .clamp(0, image.height - 1);
+      final p = (py * image.width + px) * 4;
+      final glass = Color.lerp(
+          Color.fromARGB(255, _pixels[p], _pixels[p + 1], _pixels[p + 2]),
+          const Color(0xFFFFFFFF),
+          frost)!;
+      while (most < 0.8 &&
+          1.05 / (Color.lerp(glass, shade, most)!.computeLuminance() + 0.05) <
+              4.5) {
+        most += 0.01;
+      }
+    }
+    return shade.withOpacity(most.clamp(0.0, 1.0).toDouble());
+  }
+
   /// Deep in dark mode, pastel in light mode, plain for grey pictures.
   static Color colorOf(double? hue, {required bool dark}) {
     if (hue == null) {

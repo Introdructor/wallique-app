@@ -8,7 +8,8 @@ enum PillSize { small, medium, large }
 /// picture in a [Stack].
 ///
 /// The glass has the strongest colour of the picture: deep with white text in
-/// dark mode, pastel with black text in light mode.
+/// dark mode, pastel with black text in light mode. On big cards it is a slim
+/// piece of clear glass instead, always with white text.
 class NamePill extends StatefulWidget {
   final String imageUrl;
   final String name;
@@ -52,13 +53,15 @@ class _NamePillState extends State<NamePill> {
     ),
     PillSize.large: (
       14.0,
-      22.0,
-      EdgeInsets.symmetric(horizontal: 18, vertical: 11),
-      18.0,
-      12.5,
-      66.0
+      19.0,
+      EdgeInsets.symmetric(horizontal: 16),
+      13.5,
+      12.0,
+      38.0
     ),
   };
+
+  bool get _clear => widget.size == PillSize.large;
 
   SoftPicture? _soft;
 
@@ -92,6 +95,12 @@ class _NamePillState extends State<NamePill> {
     if (_tintOf != key) {
       _tintOf = key;
       final (gap, _, _, _, _, usual) = _sizes[widget.size]!;
+      if (_clear) {
+        _tint = _soft?.shadeFor(card,
+                Rect.fromLTWH(gap, card.height - gap - usual, 230, usual)) ??
+            const Color(0x660C0E12);
+        return _tint;
+      }
       _tint = _soft?.glassFor(
               card,
               Rect.fromLTWH(gap, card.height - gap - usual,
@@ -111,9 +120,62 @@ class _NamePillState extends State<NamePill> {
         builder: (context, box) => Padding(
           padding: EdgeInsets.all(gap),
           child: Align(
-              alignment: Alignment.bottomCenter,
-              child: SizedBox(
-                  width: double.infinity, child: _glass(box.biggest, dark))),
+              alignment: Alignment.bottomLeft,
+              child: _clear
+                  ? _clearGlass(box.biggest)
+                  : SizedBox(
+                      width: double.infinity,
+                      child: _glass(box.biggest, dark))),
+        ),
+      ),
+    );
+  }
+
+  Widget _clearGlass(Size card) {
+    final (gap, corner, padding, nameSize, detailSize, height) =
+        _sizes[widget.size]!;
+    const shadow = [Shadow(color: Color(0x73000000), blurRadius: 4)];
+    return CustomPaint(
+      painter: _GlassPainter(
+          soft: _soft,
+          card: card,
+          gap: gap,
+          corner: corner,
+          shift: widget.shift,
+          tint: _tintFor(card, true),
+          dark: true,
+          clear: true),
+      child: SizedBox(
+        height: height,
+        child: Padding(
+          padding: padding,
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Flexible(
+              child: Text(widget.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      color: Colors.white,
+                      fontSize: nameSize,
+                      fontWeight: FontWeight.w600,
+                      decoration: TextDecoration.none,
+                      shadows: shadow)),
+            ),
+            Container(
+              width: 4,
+              height: 4,
+              margin: const EdgeInsets.symmetric(horizontal: 9),
+              decoration: const BoxDecoration(
+                  color: Colors.white70, shape: BoxShape.circle),
+            ),
+            Text(widget.detail,
+                maxLines: 1,
+                style: TextStyle(
+                    color: Colors.white.withOpacity(0.9),
+                    fontSize: detailSize,
+                    decoration: TextDecoration.none,
+                    shadows: shadow)),
+          ]),
         ),
       ),
     );
@@ -168,6 +230,7 @@ class _GlassPainter extends CustomPainter {
   final double? shift;
   final Color tint;
   final bool dark;
+  final bool clear;
   const _GlassPainter(
       {required this.soft,
       required this.card,
@@ -175,7 +238,8 @@ class _GlassPainter extends CustomPainter {
       required this.corner,
       required this.shift,
       required this.tint,
-      required this.dark});
+      required this.dark,
+      this.clear = false});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -206,6 +270,10 @@ class _GlassPainter extends CustomPainter {
               Size(soft.image.width.toDouble(), soft.image.height.toDouble()),
           at,
           Paint()..filterQuality = FilterQuality.medium);
+    }
+    if (clear) {
+      canvas.drawRect(rect,
+          Paint()..color = Colors.white.withOpacity(SoftPicture.frost));
     }
     canvas.drawRect(rect, Paint()..color = tint);
     canvas.restore();
