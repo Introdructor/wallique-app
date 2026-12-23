@@ -1,11 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wallique/theme.dart';
+import 'package:wallique/utils/cached_network_image.dart';
 import 'package:wallique/utils/grow.dart';
 import 'package:wallique/utils/motion.dart';
+import 'package:wallique/utils/staggered.dart';
+import 'package:wallique/utils/travel.dart';
 import 'package:wallique/widgets/card_pager.dart';
 import 'package:wallique/widgets/glide.dart';
+import 'package:wallique/widgets/home_bar.dart';
+import 'package:wallique/widgets/side_panel.dart';
 import 'package:wallique/widgets/sliding_segments.dart';
+import 'package:wallique/widgets/tab_bar.dart';
 
 Widget _app(Widget body) => MaterialApp(
     theme: buildTheme(Brightness.dark, const Color(0xfff80759)),
@@ -20,6 +27,32 @@ Widget _button(String name, VoidCallback onTap) => Bouncy(
             width: 60,
             height: 60,
             child: const ColoredBox(color: Colors.blue))));
+
+/// The same layout as the page of a category.
+class _Grid extends StatelessWidget {
+  const _Grid();
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('category')),
+        body: JellyScroll(builder: (controller) {
+          Travel.of(context)?.scroll = controller;
+          return MasonryGridView.count(
+            controller: controller,
+            crossAxisCount: 2,
+            mainAxisSpacing: Travel.gap,
+            crossAxisSpacing: Travel.gap,
+            padding: const EdgeInsets.all(Travel.side),
+            itemCount: 20,
+            itemBuilder: staggered((_, i) => TravelCard(
+                index: i,
+                child: SizedBox.expand(
+                    key: ValueKey('card$i'),
+                    child: const ColoredBox(color: Colors.orange)))),
+          );
+        }),
+      );
+}
 
 void main() {
   testWidgets('the bubble never leaves its bar', (tester) async {
@@ -201,18 +234,18 @@ void main() {
     final picture = find.byKey(const ValueKey('picture'));
     final place = tester.getRect(card);
     await tester.tap(card);
-    await tester.pump(); // the route's first frame is out of sight
     await tester.pump();
     expect(tester.getRect(picture), rectMoreOrLessEquals(place, epsilon: 1));
     var last = place.width;
-    for (var i = 0; i < 20; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+    for (var i = 0; i < 60 && picture.evaluate().isNotEmpty; i++) {
       final now = tester.getRect(picture);
       expect(now.width, greaterThanOrEqualTo(last - 0.01));
       last = now.width;
+      await tester.pump(const Duration(milliseconds: 16));
     }
+    expect(last, greaterThan(780)); // and only then the page takes over
     await tester.pumpAndSettle();
-    expect(picture, findsNothing); // the page itself is there now
+    expect(picture, findsNothing);
     expect(find.text('page'), findsOneWidget);
     // pages have no colour of their own, so this has to lie below them
     expect(
@@ -222,11 +255,208 @@ void main() {
 
     tester.state<NavigatorState>(find.byType(Navigator)).pop();
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 396));
-    expect(tester.getRect(picture), rectMoreOrLessEquals(place, epsilon: 4));
+    var end = Rect.zero;
+    for (var i = 0; i < 90 && picture.evaluate().isNotEmpty; i++) {
+      end = tester.getRect(picture);
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(end, rectMoreOrLessEquals(place, epsilon: 3));
     await tester.pumpAndSettle();
     expect(find.text('page'), findsNothing);
     expect(tester.getRect(card), place);
+  });
+
+  testWidgets('a banner sends its picture to the same place every time',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    testPicture = (_) => const ColoredBox(color: Colors.blue);
+    addTearDown(() => testPicture = null);
+    await tester.pumpWidget(_app(ListView(children: [
+      for (var b = 0; b < 4; b++)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+          child: Bouncy(
+            child: Builder(
+              builder: (banner) => GestureDetector(
+                onTap: () => Navigator.push(
+                    banner,
+                    GrowRoute<void>(const _Grid(),
+                        source: banner,
+                        travel: Travel(
+                            picture: 'p',
+                            name: 'banner $b',
+                            detail: '3 wallpapers',
+                            first: 'first'))),
+                child: SizedBox(
+                    key: ValueKey('banner$b'),
+                    height: 148,
+                    child: const ColoredBox(color: Colors.green)),
+              ),
+            ),
+          ),
+        ),
+    ])));
+    final flying = find.byKey(const ValueKey('travelling'));
+    Finder card(int i) => find.byKey(ValueKey('card$i'));
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+
+    for (final (round, b) in [0, 2, 1, 1, 3, 0, 2].indexed) {
+      final banner = find.byKey(ValueKey('banner$b'));
+      final place = tester.getRect(banner);
+      await tester.tap(banner);
+      await tester.pump();
+      expect(tester.getRect(flying), rectMoreOrLessEquals(place, epsilon: 1.5));
+      var picture = Rect.zero, second = Rect.zero, below = Rect.zero;
+      for (var i = 0; i < 90 && flying.evaluate().isNotEmpty; i++) {
+        picture = tester.getRect(flying);
+        second = tester.getRect(card(1));
+        below = tester.getRect(card(3));
+        // the gaps stay as they are, so nothing opens up between the cards
+        expect(second.left - picture.right, closeTo(Travel.gap, 0.1));
+        expect(below.top - picture.bottom, closeTo(Travel.gap, 0.1));
+        expect(below.width, closeTo(picture.width, 0.1));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await tester.pumpAndSettle();
+      expect(picture, rectMoreOrLessEquals(tester.getRect(card(0)), epsilon: 1));
+      expect(second, rectMoreOrLessEquals(tester.getRect(card(1)), epsilon: 1));
+      expect(below, rectMoreOrLessEquals(tester.getRect(card(3)), epsilon: 1));
+
+      // where the grid puts its cards is what the motion counts on
+      final columns = Travel.columns(6);
+      for (var i = 0; i < 6; i++) {
+        if (card(i).evaluate().isEmpty) continue;
+        expect(tester.getRect(card(i)).left > 100 ? 1 : 0, columns[i]);
+      }
+
+      final far = round == 4;
+      if (far) {
+        await tester.drag(find.byType(MasonryGridView), const Offset(0, -900));
+        await tester.pumpAndSettle();
+      }
+      navigator.pop();
+      await tester.pump();
+      if (far) expect(flying, findsNothing); // it is out of sight up there
+      var end = place;
+      for (var i = 0; i < 90 && flying.evaluate().isNotEmpty; i++) {
+        end = tester.getRect(flying);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(end, rectMoreOrLessEquals(place, epsilon: 1.5));
+      await tester.pumpAndSettle();
+      expect(card(0), findsNothing);
+      expect(tester.takeException(), isNull);
+    }
+
+    // touched again while it closes, it turns round from where it is
+    final banner = find.byKey(const ValueKey('banner1'));
+    await tester.tap(banner);
+    await tester.pumpAndSettle();
+    navigator.pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 130));
+    final before = tester.getRect(flying);
+    await tester.tap(banner, warnIfMissed: false);
+    await tester.pump();
+    expect(flying, findsOneWidget);
+    expect((tester.getRect(flying).width - before.width).abs(), lessThan(25));
+    await tester.pumpAndSettle();
+    expect(card(0), findsOneWidget);
+    navigator.pop();
+    await tester.pumpAndSettle();
+    expect(card(0), findsNothing);
+  });
+
+  testWidgets('the tab bar glides away whole and comes back', (tester) async {
+    final pages = PageController();
+    addTearDown(pages.dispose);
+    late BuildContext home;
+    await tester.pumpWidget(MaterialApp(
+      theme: buildTheme(Brightness.dark, const Color(0xfff80759)),
+      home: Scaffold(
+        body: Stack(children: [
+          PageView(controller: pages, children: [
+            Builder(builder: (context) {
+              home = context;
+              return const SizedBox.expand();
+            }),
+            for (var i = 0; i < 3; i++) const SizedBox.expand(),
+          ]),
+          HomeBar(pages: pages, onTap: (_) {}),
+        ]),
+      ),
+    ));
+    final bars = find.byType(FloatingTabBar);
+    final place = tester.getRect(bars);
+    growInto<void>(home, const Scaffold(body: Text('page')));
+    await tester.pump();
+    expect(HomeBar.now!.away, isTrue); // the page draws it now
+    expect(bars, findsNWidgets(2));
+    expect(tester.getRect(bars.last), rectMoreOrLessEquals(place, epsilon: 1));
+    var last = place.top;
+    for (var i = 0; i < 60 && bars.evaluate().length == 2; i++) {
+      final now = tester.getRect(bars.last);
+      expect(now.top, greaterThanOrEqualTo(last - 0.01));
+      expect(now.size, place.size);
+      last = now.top;
+      await tester.pump(const Duration(milliseconds: 8));
+    }
+    expect(last, greaterThan(575)); // below the edge of the screen
+    await tester.pumpAndSettle();
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pump();
+    var end = Rect.zero;
+    for (var i = 0; i < 160 && find.text('page').evaluate().isNotEmpty; i++) {
+      if (bars.evaluate().length == 2) end = tester.getRect(bars.last);
+      await tester.pump(const Duration(milliseconds: 8));
+    }
+    expect(end, rectMoreOrLessEquals(place, epsilon: 1));
+    await tester.pumpAndSettle();
+    expect(HomeBar.now!.away, isFalse);
+    expect(tester.getRect(bars), place);
+  });
+
+  testWidgets('the side menu comes from the side and leaves completely',
+      (tester) async {
+    final key = GlobalKey<SidePanelState>();
+    await tester.pumpWidget(_app(SidePanel(
+        key: key,
+        panel: const ColoredBox(key: ValueKey('menu'), color: Colors.purple),
+        child: const SizedBox.expand())));
+    final menu = find.byKey(const ValueKey('menu'));
+
+    Future<Rect> leave() async {
+      var last = Rect.zero;
+      for (var i = 0; i < 160 && menu.evaluate().isNotEmpty; i++) {
+        last = tester.getRect(menu);
+        await tester.pump(const Duration(milliseconds: 8));
+      }
+      return last;
+    }
+
+    expect(menu, findsNothing);
+    key.currentState!.open();
+    await tester.pumpAndSettle();
+    expect(tester.getRect(menu).left, closeTo(0, 0.5));
+    await tester.tapAt(const Offset(700, 300)); // beside it
+    await tester.pump();
+    expect((await leave()).right, lessThan(-28)); // its shadow too
+    expect(menu, findsNothing);
+    expect(key.currentState!.isOpen, isFalse);
+
+    key.currentState!.open();
+    await tester.pumpAndSettle();
+    await tester.drag(menu, const Offset(-60, 0)); // not far enough
+    await tester.pumpAndSettle();
+    expect(tester.getRect(menu).left, closeTo(0, 0.5));
+    await tester.fling(menu, const Offset(-200, 0), 1500);
+    await tester.pumpAndSettle();
+    expect(menu, findsNothing);
+    await tester.dragFrom(const Offset(5, 300), const Offset(320, 0));
+    await tester.pumpAndSettle();
+    expect(key.currentState!.isOpen, isTrue);
   });
 
   test('corners stay round until a page fills the screen', () {
