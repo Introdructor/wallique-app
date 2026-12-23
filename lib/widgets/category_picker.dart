@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:wallique/utils/haptics.dart';
 import 'package:wallique/bloc/auto_bloc.dart';
 import 'package:wallique/bloc/data_bloc.dart';
 import 'package:wallique/utils/cached_network_image.dart';
@@ -225,6 +226,9 @@ class _PickerState extends State<_Picker> {
     );
   }
 
-  void _toggle(String name) => setState(() =>
-      _picked.contains(name) ? _picked.remove(name) : _picked.add(name));
+  void _toggle(String name) {
+    Buzz.tick();
+    setState(() =>
+        _picked.contains(name) ? _picked.remove(name) : _picked.add(name));
+  }
 }

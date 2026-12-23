@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:wallique/utils/haptics.dart';
 import 'package:wallique/bloc/auto_bloc.dart';
 import 'package:wallique/bloc/sign_in_bloc.dart';
 import 'package:wallique/main.dart';
@@ -225,6 +226,7 @@ class _AutoCard extends StatelessWidget {
                   Switch(
                     value: auto.on,
                     onChanged: (v) async {
+                      Buzz.tap();
                       if (!await auto.turn(v)) onOpen(); // nothing to show yet
                     },
                   ),
@@ -299,14 +301,19 @@ class _Appearance extends StatelessWidget {
           icon: Icons.water_drop_outlined,
           color: const Color(0xFFF0A6DC),
           label: 'Material You',
-          onTap: () =>
-              themeController.update(you: !themeController.materialYou),
+          onTap: () {
+            Buzz.tap();
+            themeController.update(you: !themeController.materialYou);
+          },
           trailing: Transform.scale(
             scale: 0.85,
             alignment: Alignment.centerRight,
             child: Switch(
                 value: themeController.materialYou,
-                onChanged: (v) => themeController.update(you: v)),
+                onChanged: (v) {
+                  Buzz.tap();
+                  themeController.update(you: v);
+                }),
           ),
         ),
       ]),

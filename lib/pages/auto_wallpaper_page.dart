@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:wallique/utils/haptics.dart';
 import 'package:wallique/bloc/auto_bloc.dart';
 import 'package:wallique/models/wallpaper_model.dart';
 import 'package:wallique/utils/cached_network_image.dart';
@@ -53,6 +54,7 @@ class _AutoWallpaperPageState extends State<AutoWallpaperPage>
         SnackBar(content: Text(text), behavior: SnackBarBehavior.floating));
 
   Future<void> _turn(AutoBloc auto, bool on) async {
+    Buzz.tap();
     if (!await auto.turn(on) && mounted) {
       _say('No wallpapers to choose from yet. Check your connection.');
     }
@@ -74,9 +76,15 @@ class _AutoWallpaperPageState extends State<AutoWallpaperPage>
     if (names != null) await auto.choose(AutoSource.categories, names: names);
   }
 
+  void _wifi(AutoBloc auto, bool on) {
+    Buzz.tap();
+    auto.setWifi(on);
+  }
+
   Future<void> _changeNow(AutoBloc auto) async {
     final changed = await auto.changeNow();
     if (!mounted) return;
+    if (changed) Buzz.success();
     _say(changed
         ? 'Wallpaper changed'
         : 'Could not change it. Check your connection.');
@@ -223,7 +231,7 @@ class _AutoWallpaperPageState extends State<AutoWallpaperPage>
         GlassGroup(
           radius: 23,
           child: InkWell(
-            onTap: () => auto.setWifi(!auto.wifi),
+            onTap: () => _wifi(auto, !auto.wifi),
             child: Padding(
               padding: const EdgeInsets.only(left: 16, right: 8),
               child: Row(children: [
@@ -232,7 +240,7 @@ class _AutoWallpaperPageState extends State<AutoWallpaperPage>
                 const Expanded(
                     child: Text('Only on Wi-Fi',
                         style: TextStyle(fontSize: 13.5))),
-                Switch(value: auto.wifi, onChanged: auto.setWifi),
+                Switch(value: auto.wifi, onChanged: (v) => _wifi(auto, v)),
               ]),
             ),
           ),

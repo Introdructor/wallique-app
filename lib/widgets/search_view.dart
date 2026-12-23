@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:wallique/utils/haptics.dart';
 import 'package:wallique/bloc/data_bloc.dart';
 import 'package:wallique/models/wallpaper_model.dart';
 import 'package:wallique/utils/motion.dart';
@@ -220,6 +221,7 @@ class _SearchViewState extends State<SearchView> {
                 behavior: HitTestBehavior.opaque,
                 onTap: () {
                   FocusScope.of(context).unfocus();
+                  Buzz.tick();
                   setState(() {
                     _colour = _colour == name ? null : name;
                     _category = null;
@@ -276,6 +278,7 @@ class _SearchViewState extends State<SearchView> {
                 selected: name == selected,
                 onTap: () {
                   FocusScope.of(context).unfocus();
+                  Buzz.tick();
                   setState(() => _category = name);
                 });
           },

@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:wallique/utils/haptics.dart';
 import 'package:wallique/utils/motion.dart';
 
 /// Frosted, tinted highlight used by the sliding pills.
@@ -88,10 +89,22 @@ class _SlidingSegmentsState extends State<SlidingSegments> {
     return LayoutBuilder(builder: (context, box) {
       double at(Offset p) =>
           (p.dx / box.maxWidth * count - 0.5).clamp(0.0, count - 1.0);
-      void follow(Offset p) => setState(() => _drag = at(p));
+      void follow(Offset p) {
+        final to = at(p);
+        if (to.round() != (_drag ?? widget.selected.toDouble()).round()) {
+          Buzz.tick();
+        }
+        setState(() => _drag = to);
+      }
+
+      void tap(int i) {
+        if (i != widget.selected) Buzz.tick();
+        widget.onSelect(i);
+      }
+
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTapUp: (d) => widget.onSelect(at(d.localPosition).round()),
+        onTapUp: (d) => tap(at(d.localPosition).round()),
         onHorizontalDragStart: (d) => follow(d.localPosition),
         onHorizontalDragUpdate: (d) => follow(d.localPosition),
         onHorizontalDragCancel: () => setState(() => _drag = null),
@@ -127,7 +140,7 @@ class _SlidingSegmentsState extends State<SlidingSegments> {
                           button: true,
                           selected: i == widget.selected,
                           label: widget.labels[i],
-                          onTap: () => widget.onSelect(i),
+                          onTap: () => tap(i),
                           child: widget.itemBuilder(context, i,
                               (1 - (v - i).abs()).clamp(0.0, 1.0).toDouble()),
                         ),

@@ -6,6 +6,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 // import 'package:onesignal_flutter/onesignal_flutter.dart';
 import 'package:provider/provider.dart';
 import 'package:shimmer/shimmer.dart';
+import 'package:wallique/utils/haptics.dart';
 import 'package:wallique/bloc/auto_bloc.dart';
 import 'package:wallique/bloc/data_bloc.dart';
 import 'package:wallique/bloc/internet_bloc.dart';
@@ -212,6 +213,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final PageController _pages = PageController();
+  int _jumps = 0; // taps still sliding to their tab
   late final _data = context.read<DataBloc>();
   late final _user = context.read<UserBloc>();
 
@@ -275,6 +277,10 @@ class _HomeScreenState extends State<HomeScreen> {
         body: Stack(children: [
           PageView(
             controller: _pages,
+            onPageChanged: (_) {
+              // a tap has already vibrated, also when it passes other tabs
+              if (_jumps == 0) Buzz.tick();
+            },
             // no sliding to another tab while the keyboard is up
             physics: MediaQuery.viewInsetsOf(context).bottom > 0
                 ? const NeverScrollableScrollPhysics()
@@ -303,10 +309,13 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // Lands with a small bounce, which does not grow with the distance.
-  void _goTo(int index) {
+  Future<void> _goTo(int index) async {
     final steps = ((_pages.page ?? 0) - index).abs();
-    _pages.animateToPage(index,
+    if (steps > 0.5) Buzz.tick();
+    _jumps++;
+    await _pages.animateToPage(index,
         duration: const Duration(milliseconds: 550),
         curve: Cubic(0.175, 0.885, 0.32, 1 + 0.275 / (steps < 1 ? 1 : steps)));
+    _jumps--;
   }
 }

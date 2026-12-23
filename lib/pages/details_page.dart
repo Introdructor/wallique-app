@@ -1,3 +1,4 @@
+import 'package:wallique/utils/haptics.dart';
 import 'package:wallique/widgets/done_dialog.dart';
 import 'package:wallique/widgets/glass_dialog.dart';
 import 'dart:io';
@@ -366,6 +367,7 @@ class _DetailsPageState extends State<DetailsPage> {
         behavior: HitTestBehavior.opaque,
         onTap: () async {
           Clipboard.setData(ClipboardData(text: hex));
+          Buzz.tick();
           if (_busy) return; // keep the progress on screen
           final note = 'Copied $hex';
           setState(() => altProgress = note);
@@ -442,6 +444,7 @@ class _DetailsPageState extends State<DetailsPage> {
         altProgress = applied ? '' : result;
       });
       if (applied) {
+        Buzz.success();
         showDoneDialog(context,
             image: widget.wallpaper!.thumbnail,
             title: 'Wallpaper applied',
@@ -503,6 +506,7 @@ class _DetailsPageState extends State<DetailsPage> {
 
   // pressing the loved icon
   Future<void> _loveIconPressed() async {
+    Buzz.tap();
     final sb = context.read<SignInBloc>();
     final favourites = context.read<UserBloc>();
     if (sb.guestUser || sb.uid == null) {
@@ -543,6 +547,7 @@ class _DetailsPageState extends State<DetailsPage> {
               "${Config().appName}-${widget.wallpaper!.collections}-${widget.wallpaper!.author}-${widget.wallpaper!.name}");
       note = '';
       if (!mounted) return;
+      Buzz.success();
       showDoneDialog(context,
           image: widget.wallpaper!.thumbnail,
           title: 'Saved to gallery',

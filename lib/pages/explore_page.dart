@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:wallique/utils/haptics.dart';
 import 'package:wallique/bloc/data_bloc.dart';
 import 'package:wallique/models/wallpaper_model.dart';
 import 'package:wallique/pages/details_page.dart';
@@ -257,6 +258,7 @@ class _ShuffleState extends State<_Shuffle> {
 
   Future<void> _shuffle() async {
     if (_waiting) return;
+    Buzz.tap();
     setState(() => _waiting = true);
     _timer = Timer(const Duration(seconds: 2), () {
       if (mounted) setState(() => _waiting = false);

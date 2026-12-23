@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:wallique/utils/haptics.dart';
 import 'package:wallique/widgets/glass.dart';
 
 /// Shrinks a little while touched and springs back.
@@ -235,6 +236,7 @@ class _JellyScrollState extends State<JellyScroll>
   }
 
   void _toTop() {
+    Buzz.tap();
     // skip most of a long way, so the last stretch can be seen going by
     final near = _scroll.position.viewportDimension * 3;
     if (_scroll.offset > near) _scroll.jumpTo(near);
