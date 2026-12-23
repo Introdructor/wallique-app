@@ -37,6 +37,26 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    // Answers false when the phone has no window of its own or refuses to open it.
+    private fun openWindow(path: String, result: MethodChannel.Result) {
+        thread {
+            val window = try {
+                PhoneWindow.intent(applicationContext, path)
+            } catch (e: Exception) {
+                null
+            }
+            runOnUiThread {
+                val opened = window != null && try {
+                    startActivity(window)
+                    true
+                } catch (e: Exception) {
+                    false
+                }
+                result.success(opened)
+            }
+        }
+    }
+
     // Many phones keep apps at 60 Hz unless they ask for more. This asks for the
     // fastest rate the screen has at its present size: 90, 120, 144 Hz or other.
     private fun useFastestScreen() {
@@ -163,15 +183,22 @@ class MainActivity : FlutterActivity() {
             }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "wallique/wallpaper")
             .setMethodCallHandler { call, result ->
-                val path = call.argument<String>("path")!!
-                val which = call.argument<Int>("which")!!
-                thread {
-                    try {
-                        AutoWallpaper.put(applicationContext, File(path), which)
-                        runOnUiThread { result.success(null) }
-                    } catch (e: Throwable) {
-                        runOnUiThread { result.error("wallpaper", e.message, null) }
+                when (call.method) {
+                    "window" -> answer(result) { PhoneWindow.state(applicationContext) }
+                    "openWindow" -> openWindow(call.argument<String>("path")!!, result)
+                    "set" -> {
+                        val path = call.argument<String>("path")!!
+                        val which = call.argument<Int>("which")!!
+                        thread {
+                            try {
+                                AutoWallpaper.put(applicationContext, File(path), which)
+                                runOnUiThread { result.success(null) }
+                            } catch (e: Throwable) {
+                                runOnUiThread { result.error("wallpaper", e.message, null) }
+                            }
+                        }
                     }
+                    else -> result.notImplemented()
                 }
             }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "wallique/auto")

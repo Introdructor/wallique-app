@@ -10,18 +10,22 @@ import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
-/** Lets other apps read the shared cards, and nothing else. */
+/** Lets other apps read the pictures handed to them, and nothing else. */
 class ShareProvider : FileProvider()
 
 object ShareCard {
-    /** Saves the card and gives the intent that opens the share menu. */
-    fun intent(context: Context, picture: ByteArray, text: String): Intent {
+    /** For pictures that other apps may read; those from yesterday are removed. */
+    fun folder(context: Context): File {
         val folder = File(context.cacheDir, "share").apply { mkdirs() }
-        // the app that got an older card may still be reading it
+        // the app that got an older one may still be reading it
         val old = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(1)
         folder.listFiles()?.filter { it.lastModified() < old }?.forEach { it.delete() }
+        return folder
+    }
 
-        val file = File(folder, "wallique_${System.currentTimeMillis()}.jpg")
+    /** Saves the card and gives the intent that opens the share menu. */
+    fun intent(context: Context, picture: ByteArray, text: String): Intent {
+        val file = File(folder(context), "wallique_${System.currentTimeMillis()}.jpg")
         val card = BitmapFactory.decodeByteArray(picture, 0, picture.size)
             ?: throw IOException("Not a picture")
         file.outputStream().use { card.compress(Bitmap.CompressFormat.JPEG, 93, it) }

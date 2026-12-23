@@ -16,6 +16,9 @@ class WallpaperSetter {
   static const _channel = MethodChannel('wallique/wallpaper');
   static String? _path;
 
+  /// The answer when all went well; any other one says what went wrong.
+  static const done = 'Done';
+
   static Stream<String> imageDownloadProgress(String url) {
     final out = StreamController<String>();
     () async {
@@ -60,10 +63,38 @@ class WallpaperSetter {
     if (path == null || !await File(path).exists()) return 'Download failed';
     try {
       await _channel.invokeMethod('set', {'path': path, 'which': which});
-      return 'Wallpaper set';
+      return done;
     } on PlatformException {
       return 'Could not set wallpaper';
     }
+  }
+
+  /// Whether this phone has its own window for setting a wallpaper, and
+  /// whether only that window keeps the clock and widgets of the lock screen.
+  static Future<({bool available, bool keepsClock})> window() async {
+    try {
+      final found =
+          await _channel.invokeMapMethod<String, dynamic>('window') ?? {};
+      return (
+        available: found['available'] == true,
+        keepsClock: found['keepsClock'] == true
+      );
+    } catch (_) {
+      return (available: false, keepsClock: false);
+    }
+  }
+
+  static Future<String> openWindow() async {
+    final path = _path;
+    if (path == null || !await File(path).exists()) return 'Download failed';
+    try {
+      final opened =
+          await _channel.invokeMethod<bool>('openWindow', {'path': path});
+      if (opened == true) return done;
+    } on PlatformException {
+      // said below
+    }
+    return 'Could not open it, try one of the others';
   }
 
   // WallpaperManager flags: 1 = home, 2 = lock, 3 = both.

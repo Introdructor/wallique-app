@@ -6,6 +6,21 @@
 	<uses-permission android:name="android.permission.READ_MEDIA_IMAGES" tools:node="remove" />
 	<uses-permission android:name="android.permission.READ_MEDIA_VIDEO" tools:node="remove" />
 	<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
+	<!-- to find the phone's own window for setting a wallpaper -->
+	<queries>
+		<intent>
+			<action android:name="android.intent.action.ATTACH_DATA" />
+			<data android:mimeType="image/*" />
+		</intent>
+		<intent>
+			<action android:name="android.service.wallpaper.CROP_AND_SET_WALLPAPER" />
+			<data android:mimeType="image/*" />
+		</intent>
+		<intent>
+			<action android:name="android.intent.action.MAIN" />
+			<category android:name="android.intent.category.HOME" />
+		</intent>
+	</queries>
 	<application android:label="Wallique" android:enableOnBackInvokedCallback="true" android:icon="@mipmap/launcher_icon">
 		<activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop" android:theme="@style/LaunchTheme" android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode|assetsPaths" android:hardwareAccelerated="true" android:windowSoftInputMode="adjustResize">
 			<!--

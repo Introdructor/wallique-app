@@ -4,12 +4,13 @@ import 'package:wallique/widgets/glass.dart';
 
 class GlassAction {
   final String label;
+  final String? detail; // a small second line
   final VoidCallback onTap;
   final IconData? icon;
   final bool primary;
   final bool danger; // red, for things that are hard to take back
   const GlassAction(this.label, this.onTap,
-      {this.icon, this.primary = false, this.danger = false});
+      {this.detail, this.icon, this.primary = false, this.danger = false});
 }
 
 /// The one pop-up style used across the app.
@@ -69,7 +70,8 @@ Future<void> showGlassDialog(
                       padding: const EdgeInsets.only(top: 10),
                       child: FilledButton(
                         style: FilledButton.styleFrom(
-                          minimumSize: const Size.fromHeight(52),
+                          minimumSize:
+                              Size.fromHeight(a.detail == null ? 52 : 64),
                           shape: const StadiumBorder(),
                           elevation: 0,
                           backgroundColor: a.danger
@@ -98,11 +100,7 @@ Future<void> showGlassDialog(
                               Icon(a.icon, size: 20),
                               const SizedBox(width: 10),
                             ],
-                            Text(a.label,
-                                style: const TextStyle(
-                                    fontFamily: 'Poppins',
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w600)),
+                            Flexible(child: _words(a)),
                           ],
                         ),
                       ),
@@ -114,5 +112,25 @@ Future<void> showGlassDialog(
         ),
       );
     },
+  );
+}
+
+Widget _words(GlassAction a) {
+  final label = Text(a.label,
+      style: const TextStyle(
+          fontFamily: 'Poppins', fontSize: 15, fontWeight: FontWeight.w600));
+  final detail = a.detail;
+  if (detail == null) return label;
+  return Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      label,
+      Text(detail,
+          style: const TextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 11.5,
+              fontWeight: FontWeight.w400)),
+    ],
   );
 }

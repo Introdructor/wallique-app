@@ -842,69 +842,90 @@ class _DetailsPageState extends State<DetailsPage> {
     if (mounted) super.setState(fn);
   }
 
-  // for the home screen, the lock screen or both
-  void _applyWallpaper({bool home = false, bool lock = false}) {
+  /// Gets the full picture, puts the user's changes on it and then does [use].
+  /// True when all of that worked.
+  Future<bool> _withPicture(
+      String doing, Future<String> Function() use) async {
     if (Platform.isIOS) {
       setState(() => altProgress = "iOS is not supported");
-      return;
+      return false;
     }
+    setState(() {
+      _busy = true;
+      altProgress = doing;
+    });
+    final adjust = _adjust;
+    final screen = MediaQuery.sizeOf(context);
+    final ratio = MediaQuery.devicePixelRatioOf(context);
+    try {
+      final download =
+          WallpaperSetter.imageDownloadProgress(widget.wallpaper!.url);
+      await for (final done in download) {
+        setState(() => altProgress = '$doing: $done');
+      }
+    } catch (error) {
+      // the setter reports it below
+      if (kDebugMode) print("Wallpaper download failed: $error");
+    }
+    final ready = !adjust.changed ||
+        await WallpaperSetter.change(adjust, screen, ratio);
+    final result = ready ? await use() : 'Could not adjust this wallpaper';
+    final worked = result == WallpaperSetter.done;
+    if (!mounted) return false;
+    setState(() {
+      _busy = false;
+      altProgress = worked ? '' : result;
+    });
+    if (!worked) Buzz.fail();
+    return worked;
+  }
+
+  // for the home screen, the lock screen or both
+  Future<void> _applyWallpaper({bool home = false, bool lock = false}) async {
     final place = home && lock
         ? 'home and lock screen'
         : home
             ? 'home screen'
             : 'lock screen';
-    setState(() {
-      _busy = true;
-      altProgress = 'Setting your $place';
-    });
-    final adjust = _adjust;
-    final screen = MediaQuery.sizeOf(context);
-    final ratio = MediaQuery.devicePixelRatioOf(context);
-    WallpaperSetter.imageDownloadProgress(widget.wallpaper!.url).listen(
-        (event) => setState(
-            () => altProgress = 'Setting your $place: $event'),
-        // A failed download also ends here; the setter then reports it.
-        onDone: () async {
-      final ready = !adjust.changed ||
-          await WallpaperSetter.change(adjust, screen, ratio);
-      final result = !ready
-          ? 'Could not adjust this wallpaper'
-          : await (home && lock
-              ? WallpaperSetter.bothScreen()
-              : home
-                  ? WallpaperSetter.homeScreen()
-                  : WallpaperSetter.lockScreen());
-      if (!mounted) return;
-      final applied = result == 'Wallpaper set';
-      setState(() {
-        _busy = false;
-        altProgress = applied ? '' : result;
-      });
-      if (applied) {
-        Buzz.success();
-        showDoneDialog(context,
-            image: widget.wallpaper!.thumbnail,
-            title: 'Wallpaper applied',
-            message: 'On your $place',
-            home: home,
-            lock: lock);
-      } else {
-        Buzz.fail();
-      }
-    }, onError: (error) {
-      if (kDebugMode) print("Wallpaper download failed: $error");
-    });
+    final applied = await _withPicture(
+        'Setting your $place',
+        home && lock
+            ? WallpaperSetter.bothScreen
+            : home
+                ? WallpaperSetter.homeScreen
+                : WallpaperSetter.lockScreen);
+    if (!applied || !mounted) return;
+    Buzz.success();
+    showDoneDialog(context,
+        image: widget.wallpaper!.thumbnail,
+        title: 'Wallpaper applied',
+        message: 'On your $place',
+        home: home,
+        lock: lock);
   }
 
   // the dialog for setting the wallpaper
-  void openSetDialog() {
+  Future<void> openSetDialog() async {
+    final window = await WallpaperSetter.window();
+    if (!mounted) return;
+    final phone = GlassAction("Use phone's own screen",
+        () => _withPicture('Opening', WallpaperSetter.openWindow),
+        detail: window.keepsClock
+            ? 'Keeps your clock and widgets'
+            : 'Crop and preview it first',
+        icon: Icons.app_settings_alt_outlined,
+        primary: window.keepsClock);
     showGlassDialog(context, title: 'Set wallpaper', actions: [
+      // first where setting it directly would reset the lock screen
+      if (window.available && window.keepsClock) phone,
       GlassAction('Lock screen', () => _applyWallpaper(lock: true),
           icon: Icons.lock_outline),
       GlassAction('Home screen', () => _applyWallpaper(home: true),
           icon: Icons.home_outlined),
       GlassAction('Both screens', () => _applyWallpaper(home: true, lock: true),
-          icon: Icons.smartphone, primary: true),
+          icon: Icons.smartphone,
+          primary: !(window.available && window.keepsClock)),
+      if (window.available && !window.keepsClock) phone,
       GlassAction('Cancel', () {}),
     ]);
   }
