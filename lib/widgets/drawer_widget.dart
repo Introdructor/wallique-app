@@ -307,7 +307,7 @@ class _AppearanceState extends State<_Appearance>
         _MenuRow(
           icon: Icons.palette_outlined,
           color: const Color(0xFFC3BDF7),
-          label: 'Appearance',
+          label: 'Theme',
           trailing: Container(
             key: _choices,
             width: 116,
