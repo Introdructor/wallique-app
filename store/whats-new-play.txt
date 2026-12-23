@@ -1,5 +1,5 @@
-• Pull Home down to look for new wallpapers
-• Hear about new wallpapers soon after they are added
-• Optional news about new categories and app updates
-• New wallpapers show up in the app sooner
-• Cleaner side menu and Home
+• New, smoother motion across the whole app
+• Wallpapers and categories open right out of their pictures
+• The side menu slides in faster and can be dragged away
+• Buttons and sliders react to your finger
+• Tap Home again to go back to the first wallpaper
