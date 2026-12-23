@@ -25,8 +25,6 @@ import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
 import com.google.firebase.messaging.FirebaseMessaging
-import com.google.firebase.messaging.FirebaseMessagingService
-import com.google.firebase.messaging.RemoteMessage
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -56,7 +54,7 @@ object NewWallpapers {
     private fun prefs(context: Context): SharedPreferences =
         context.getSharedPreferences("new_wallpapers", Context.MODE_PRIVATE)
 
-    private fun manager(context: Context) =
+    fun manager(context: Context) =
         context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
     fun allowed(context: Context) = manager(context).areNotificationsEnabled()
@@ -90,7 +88,7 @@ object NewWallpapers {
         work.enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.KEEP, request)
     }
 
-    private fun online() =
+    fun online() =
         Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
     /** Pushes only reach phones that follow the topic. Asking again is harmless. */
@@ -137,17 +135,21 @@ object NewWallpapers {
         }
     }
 
+    /** The list as it was at [version], or the usual one, which can be five minutes old. */
+    fun list(version: String?): JSONArray? {
+        val from = version?.takeIf { it.matches(Regex("[0-9a-f]{40}")) } ?: "wallique"
+        return try {
+            JSONArray(String(read("$LISTS/$from/wallique.json")))
+        } catch (e: JSONException) {
+            null
+        }
+    }
+
     /** Throws an [IOException] when the connection fails, to try again later. */
     @Synchronized
     fun check(context: Context, version: String?) {
         if (!isOn(context)) return
-        // the usual address can be five minutes behind
-        val from = version?.takeIf { it.matches(Regex("[0-9a-f]{40}")) } ?: "wallique"
-        val list = try {
-            JSONArray(String(read("$LISTS/$from/wallique.json")))
-        } catch (e: JSONException) {
-            return
-        }
+        val list = list(version) ?: return
         if (list.length() == 0) return
         val known = prefs(context).getStringSet("known", null)
         if (known != null) {
@@ -159,13 +161,6 @@ object NewWallpapers {
     }
 
     private fun tell(context: Context, walls: List<JSONObject>) {
-        val pictures = walls.take(4).mapNotNull {
-            try {
-                decode(read(it.optString("thumbnail").ifEmpty { it.getString("url") }))
-            } catch (e: Exception) {
-                null // the words are enough then
-            }
-        }
         val first = walls.first().optString("name")
         val title = if (walls.size == 1) first else "${walls.size} new wallpapers"
         val second = walls.getOrNull(1)?.optString("name")
@@ -175,32 +170,9 @@ object NewWallpapers {
             else -> "$first, $second and ${walls.size - 2} more"
         }
 
-        val builder = if (Build.VERSION.SDK_INT >= 26) {
-            val channel = NotificationChannel(
-                CHANNEL, "New wallpapers", NotificationManager.IMPORTANCE_DEFAULT
-            )
-            channel.setSound(null, null)
-            channel.enableVibration(false)
-            manager(context).createNotificationChannel(channel)
-            Notification.Builder(context, CHANNEL)
-        } else {
-            @Suppress("DEPRECATION")
-            Notification.Builder(context)
-        }
-        builder.setSmallIcon(R.drawable.ic_new_wallpaper)
-            .setColor(0xFFF80759.toInt())
-            .setContentTitle(title)
-            .setContentText(text)
-            .setAutoCancel(true)
+        val builder = builder(context, CHANNEL, "New wallpapers", title, text)
             .setContentIntent(open(context, walls, false))
-        if (pictures.isNotEmpty()) {
-            builder.setLargeIcon(row(pictures.take(1), 256, 256))
-            builder.setStyle(
-                Notification.BigPictureStyle()
-                    .bigPicture(row(pictures, 1000, 500))
-                    .bigLargeIcon(null as Bitmap?)
-            )
-        }
+        show(builder, walls)
         if (walls.size == 1) {
             builder.addAction(action(context, "Open", open(context, walls, false)))
             builder.addAction(action(context, "Set wallpaper", open(context, walls, true)))
@@ -210,7 +182,48 @@ object NewWallpapers {
         manager(context).notify(ID, builder.build())
     }
 
-    private fun action(context: Context, label: String, intent: PendingIntent) =
+    /** A quiet notification. [kind] has its own switch in the phone settings. */
+    fun builder(
+        context: Context, channel: String, kind: String, title: String, text: String
+    ): Notification.Builder {
+        val builder = if (Build.VERSION.SDK_INT >= 26) {
+            val made = NotificationChannel(
+                channel, kind, NotificationManager.IMPORTANCE_DEFAULT
+            )
+            made.setSound(null, null)
+            made.enableVibration(false)
+            manager(context).createNotificationChannel(made)
+            Notification.Builder(context, channel)
+        } else {
+            @Suppress("DEPRECATION")
+            Notification.Builder(context)
+        }
+        return builder.setSmallIcon(R.drawable.ic_new_wallpaper)
+            .setColor(0xFFF80759.toInt())
+            .setContentTitle(title)
+            .setContentText(text)
+            .setAutoCancel(true)
+    }
+
+    /** Adds the pictures of the first four [walls]. */
+    fun show(builder: Notification.Builder, walls: List<JSONObject>) {
+        val pictures = walls.take(4).mapNotNull {
+            try {
+                decode(read(it.optString("thumbnail").ifEmpty { it.getString("url") }))
+            } catch (e: Exception) {
+                null // the words are enough then
+            }
+        }
+        if (pictures.isEmpty()) return
+        builder.setLargeIcon(row(pictures.take(1), 256, 256))
+        builder.setStyle(
+            Notification.BigPictureStyle()
+                .bigPicture(row(pictures, 1000, 500))
+                .bigLargeIcon(null as Bitmap?)
+        )
+    }
+
+    fun action(context: Context, label: String, intent: PendingIntent) =
         Notification.Action.Builder(
             android.graphics.drawable.Icon.createWithResource(
                 context, R.drawable.ic_new_wallpaper
@@ -287,16 +300,5 @@ class NewWallpapersWorker(context: Context, params: WorkerParameters) : Worker(c
             if (runAttemptCount < 4) return Result.retry()
         }
         return Result.success()
-    }
-}
-
-class PushService : FirebaseMessagingService() {
-    override fun onMessageReceived(message: RemoteMessage) {
-        NewWallpapers.checkNow(applicationContext, message.data[NewWallpapers.VERSION])
-    }
-
-    // A new address for this phone does not follow anything yet.
-    override fun onNewToken(token: String) {
-        if (NewWallpapers.isOn(applicationContext)) NewWallpapers.follow(true)
     }
 }

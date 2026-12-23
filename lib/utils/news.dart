@@ -11,11 +11,13 @@ import 'package:wallique/widgets/glass_dialog.dart';
 class TappedNews {
   final List<String> urls;
   final bool apply; // "Set wallpaper" was tapped
-  const TappedNews(this.urls, this.apply);
+  final String? category;
+  const TappedNews(this.urls, this.apply, this.category);
 }
 
-/// Notifications about new wallpapers. Android looks for them by itself, see
-/// NewWallpapers.kt; this switches it on and opens what was tapped.
+/// Notifications about new wallpapers and other news. Android handles them, see
+/// NewWallpapers.kt and AppNews.kt; this switches them on and opens what was
+/// tapped.
 class News {
   static const _channel = MethodChannel('wallique/news');
   static const _askedKey = 'asked_new_wallpapers';
@@ -64,8 +66,8 @@ class News {
     try {
       final data = await _channel.invokeMapMethod<String, dynamic>('opened');
       if (data == null) return null;
-      return TappedNews(
-          List<String>.from(data['urls']), data['set'] == true);
+      return TappedNews(List<String>.from(data['urls']), data['set'] == true,
+          data['category'] as String?);
     } catch (_) {
       return null;
     }
@@ -88,7 +90,7 @@ class News {
       navigator.context,
       header: const _Fan(),
       title: 'Want to know about new wallpapers?',
-      message: 'One quiet notification with the picture, at most once a day.',
+      message: 'Quiet notifications with the pictures, and sometimes news about Wallique.',
       actions: [
         GlassAction('Yes, tell me', () => turn(true),
             icon: Icons.notifications_none_rounded, primary: true),

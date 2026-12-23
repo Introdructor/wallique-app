@@ -361,7 +361,7 @@ class _AppearanceState extends State<_Appearance>
           builder: (context, on, _) => _MenuRow(
             icon: Icons.notifications_none_rounded,
             color: const Color(0xFFA5E6B4),
-            label: 'New wallpapers',
+            label: 'Notifications',
             onTap: () => _news(!on),
             trailing: _switch(on, _news),
           ),

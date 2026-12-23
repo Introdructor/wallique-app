@@ -12,6 +12,7 @@ import 'package:wallique/bloc/data_bloc.dart';
 import 'package:wallique/bloc/internet_bloc.dart';
 import 'package:wallique/bloc/sign_in_bloc.dart';
 import 'package:wallique/bloc/user_bloc.dart';
+import 'package:wallique/pages/category/category_item_page.dart';
 import 'package:wallique/pages/category/category_page.dart';
 import 'package:wallique/pages/details_page.dart';
 import 'package:wallique/pages/explore_page.dart';
@@ -197,10 +198,24 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  // A tapped notification: one wallpaper opens, more come as a list.
+  // A tapped notification: one wallpaper opens, more come as a list. News can
+  // also be about a category.
   Future<void> _openNews() async {
     final news = await News.take();
     if (news == null || !mounted) return;
+    final category = news.category;
+    if (category != null) {
+      bool known() =>
+          _data.allWallpapers.any((wall) => wall.collections == category);
+      if (!known()) await _data.refresh();
+      if (!known() || !mounted) return;
+      Navigator.push(
+          context,
+          MaterialPageRoute(
+              builder: (_) => CategoryItemPage(
+                  title: category, selectedCatagory: category)));
+      return;
+    }
     List<Wallpaper> find() => [
           for (final wall in _data.allWallpapers)
             if (news.urls.contains(wall.url)) wall

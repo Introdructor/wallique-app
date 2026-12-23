@@ -94,18 +94,25 @@ class MainActivity : FlutterActivity() {
     }
 
     // A tapped notification, until the app asks for it.
-    private var news: Map<String, Any>? = null
+    private var news: Map<String, Any?>? = null
     private var newsChannel: MethodChannel? = null
     private var asking: MethodChannel.Result? = null
 
     private fun readNews(intent: Intent?) {
-        val urls = intent?.getStringArrayExtra(NewWallpapers.OPEN) ?: return
+        if (intent == null) return
+        val note = intent.getIntExtra(AppNews.NOTE, 0)
+        if (note != 0) NewWallpapers.manager(applicationContext).cancel(note)
+        val urls = intent.getStringArrayExtra(NewWallpapers.OPEN)
+        val category = intent.getStringExtra(AppNews.CATEGORY)
+        if (urls == null && category == null) return
         news = mapOf(
-            "urls" to urls.toList(),
-            "set" to intent.getBooleanExtra(NewWallpapers.SET, false)
+            "urls" to (urls?.toList() ?: emptyList<String>()),
+            "set" to intent.getBooleanExtra(NewWallpapers.SET, false),
+            "category" to category
         )
         intent.removeExtra(NewWallpapers.OPEN)
-        NewWallpapers.dismiss(applicationContext)
+        intent.removeExtra(AppNews.CATEGORY)
+        if (urls != null) NewWallpapers.dismiss(applicationContext)
         newsChannel?.invokeMethod("open", null)
     }
 
