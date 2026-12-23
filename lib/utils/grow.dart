@@ -99,6 +99,19 @@ class FlyingPicture extends StatelessWidget {
       );
 }
 
+/// Told to the page of a wallpaper: while [picture] is true, the flying picture
+/// takes the place of its own, and only its controls are to be seen.
+class InFlight extends InheritedWidget {
+  final bool picture;
+  const InFlight({super.key, required this.picture, required super.child});
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<InFlight>()?.picture ?? false;
+
+  @override
+  bool updateShouldNotify(InFlight old) => picture != old.picture;
+}
+
 /// Ends where it is, at once.
 class _Stop extends Simulation {
   final double at;
@@ -119,7 +132,8 @@ class GrowRoute<T> extends PageRoute<T> {
   /// Lies over the page while it moves; the app's own background without it.
   final Color? cover;
 
-  /// Shown instead of the page until that has opened.
+  /// Shown below the page until that has opened. The page has a background of
+  /// its own, which it leaves out with [InFlight].
   final Widget? picture;
   final double zoom;
 
@@ -265,7 +279,9 @@ class GrowRoute<T> extends PageRoute<T> {
   Widget buildPage(BuildContext context, Animation<double> animation,
       Animation<double> secondaryAnimation) {
     final travel = this.travel;
-    if (travel == null) return AppBackground(child: page);
+    if (travel == null) {
+      return picture != null ? page : AppBackground(child: page);
+    }
     travel.motion = animation;
     return TravelScope(travel: travel, child: page);
   }
@@ -360,10 +376,10 @@ class _GrowingState extends State<_Growing> {
     final bare = picture == null && travel == null && !done;
     final shape = bare ? phase(e, 0, 0.05) : 1.0;
     final veil = bare ? 1 - phase(e, 0.05, 0.4) : 0.0;
-    final hidden = picture != null || shape < 1;
+    final hidden = shape < 1;
 
     final Matrix4 move;
-    if (done || rest) {
+    if (done || rest || picture != null) {
       move = Matrix4.identity();
     } else if (travels) {
       final at = travel.pictureAt(t).topLeft - travel.home.topLeft;
@@ -376,7 +392,20 @@ class _GrowingState extends State<_Growing> {
     }
     final melts = travel != null && !travels && !done;
     final bar =
-        done || !route._bar ? null : HomeBar.passing(context, e);
+        done || !route._bar
+            ? null
+            // the controls of a wallpaper need the room for a moment longer
+            : HomeBar.passing(context, e, by: route.picture == null ? 0.8 : 0.55);
+
+    final body = Opacity(
+      opacity: hidden ? 0 : 1, // not drawn at all while hidden
+      child: Transform(
+          transform: move,
+          child: InFlight(
+              picture: picture != null,
+              child: StillGlass(
+                  still: !done && picture == null, child: child!))),
+    );
 
     return Stack(fit: StackFit.expand, children: [
       IgnorePointer(
@@ -399,12 +428,7 @@ class _GrowingState extends State<_Growing> {
               child: travel == null
                   ? const SizedBox.shrink()
                   : const AppBackground(child: SizedBox.expand())),
-          Opacity(
-            opacity: hidden ? 0 : 1, // not drawn at all while hidden
-            child: Transform(
-                transform: move,
-                child: StillGlass(still: !done, child: child!)),
-          ),
+          if (picture == null) body,
           if (!hidden && veil > 0)
             IgnorePointer(
                 child: ColoredBox(color: widget.cover.withOpacity(veil))),
@@ -426,6 +450,8 @@ class _GrowingState extends State<_Growing> {
             ),
         ]),
       ),
+      // its controls glide in and out above the picture
+      if (picture != null) body,
       if (travels && !rest) _flying(travel, t, e),
       if (bar != null) bar,
     ]);

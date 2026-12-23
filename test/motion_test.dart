@@ -494,6 +494,7 @@ void main() {
         count: 6,
         position: position,
         toFirst: again,
+        onOpen: (_, __) {},
         itemBuilder: (_, i, __) => Center(child: Text('card $i')))));
     for (var i = 0; i < 3; i++) {
       await tester.fling(find.byType(PageView), const Offset(-300, 0), 1200);
@@ -504,6 +505,61 @@ void main() {
     await tester.pumpAndSettle();
     expect(position.value, closeTo(0, 0.01));
     expect(find.text('card 0'), findsOneWidget);
+  });
+
+  testWidgets('a card opens at once after a swipe', (tester) async {
+    final opened = <int>[];
+    await tester.pumpWidget(_app(CardPager(
+        count: 6,
+        onOpen: (_, i) => opened.add(i),
+        itemBuilder: (_, i, __) => ColoredBox(
+            color: Colors.blue, child: Center(child: Text('card $i'))))));
+    final middle = tester.getCenter(find.byType(PageView));
+    await tester.tapAt(middle); // at rest it opens once, not twice
+    await tester.pumpAndSettle();
+    expect(opened, [0]);
+    for (final wait in [120, 200, 280, 360]) {
+      opened.clear();
+      await tester.fling(find.byType(PageView), const Offset(-300, 0), 1200);
+      for (var ms = 0; ms < wait; ms += 8) {
+        await tester.pump(const Duration(milliseconds: 8));
+      }
+      await tester.tapAt(middle); // it still settles
+      await tester.pump();
+      expect(opened, hasLength(1), reason: 'after $wait ms');
+      await tester.pumpAndSettle();
+      expect(find.text('card ${opened.single}'), findsOneWidget);
+    }
+  });
+
+  testWidgets('only the controls of a wallpaper show above its picture',
+      (tester) async {
+    late bool flying;
+    late BuildContext home;
+    await tester.pumpWidget(_app(Builder(builder: (context) {
+      home = context;
+      return const SizedBox(width: 100, height: 200);
+    })));
+    Navigator.push(
+        home,
+        GrowRoute<void>(Builder(builder: (context) {
+          flying = InFlight.of(context);
+          return const Text('controls');
+        }), source: home, picture: const ColoredBox(color: Colors.red)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(flying, isTrue);
+    await tester.pumpAndSettle();
+    expect(flying, isFalse);
+    final place = tester.getRect(find.text('controls'));
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(flying, isTrue);
+    // they are not shrunk along with the picture
+    expect(tester.getRect(find.text('controls')), place);
+    await tester.pumpAndSettle();
+    expect(find.text('controls'), findsNothing);
   });
 
   testWidgets('a note folds away', (tester) async {

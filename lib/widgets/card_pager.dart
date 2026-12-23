@@ -20,10 +20,18 @@ class CardPager extends StatefulWidget {
   final Widget Function(BuildContext context, int index, double shift)
       itemBuilder;
 
+  /// Around every card.
+  final EdgeInsets margin;
+
+  /// A card was tapped; the context is that of the card itself.
+  final void Function(BuildContext card, int index) onOpen;
+
   const CardPager(
       {Key? key,
       required this.count,
       required this.itemBuilder,
+      required this.onOpen,
+      this.margin = EdgeInsets.zero,
       this.viewportFraction = 0.82,
       this.onPageChanged,
       this.position,
@@ -54,6 +62,26 @@ class _CardPagerState extends State<CardPager> {
     }
   }
 
+  final _cards = <int, GlobalKey>{};
+
+  void _open(int i) {
+    final card = _cards[i]?.currentContext;
+    if (card != null) widget.onOpen(card, i);
+  }
+
+  /// Nothing on a page can be touched while it still slides, not even in the
+  /// last moments when that can hardly be seen. A tap then ends up here.
+  void _tapped(TapUpDetails d) {
+    if (!_pages.hasClients || !_pages.position.haveDimensions) return;
+    final step =
+        _pages.position.viewportDimension * widget.viewportFraction;
+    final middle = _pages.position.viewportDimension / 2;
+    final i = ((_pages.page ?? 0) + (d.localPosition.dx - middle) / step)
+        .round();
+    if (i < 0 || i >= widget.count) return;
+    _open(i);
+  }
+
   bool _returning = false; // the cards on the way stay quiet
 
   Future<void> _toFirst() async {
@@ -82,7 +110,10 @@ class _CardPagerState extends State<CardPager> {
 
   @override
   Widget build(BuildContext context) {
-    return PageView.builder(
+    return GestureDetector(
+      excludeFromSemantics: true,
+      onTapUp: _tapped,
+      child: PageView.builder(
       controller: _pages,
       physics: const BouncyPagePhysics(parent: BouncingScrollPhysics()),
       itemCount: widget.count,
@@ -101,11 +132,18 @@ class _CardPagerState extends State<CardPager> {
             scale: 1 - 0.08 * delta.abs(),
             child: Bouncy(
                 pressed: 0.97,
-                child: widget.itemBuilder(context, i, -0.1 * delta)),
+                child: Padding(
+                  padding: widget.margin,
+                  child: GestureDetector(
+                    key: _cards.putIfAbsent(i, GlobalKey.new),
+                    onTap: () => _open(i),
+                    child: widget.itemBuilder(context, i, -0.1 * delta),
+                  ),
+                )),
           );
         },
       ),
-    );
+    ));
   }
 }
 

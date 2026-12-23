@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -16,6 +17,7 @@ import 'package:wallique/bloc/user_bloc.dart';
 import 'package:wallique/models/config_file.dart';
 import 'package:wallique/models/wallpaper_model.dart' as WALL;
 import 'package:wallique/pages/no_internet_page.dart';
+import 'package:wallique/theme.dart';
 import 'package:wallique/utils/cached_network_image.dart';
 import 'package:wallique/utils/grow.dart';
 import 'package:wallique/utils/haptics.dart';
@@ -58,6 +60,7 @@ class _DetailsPageState extends State<DetailsPage> {
   bool _showControls = true;
   bool _landed = false; // the page has opened, so the controls can come
   Animation<double>? _opening;
+  Timer? _arrive;
   final _glide = GlobalKey<GlideState>();
   PreviewMode _mode = PreviewMode.clean;
 
@@ -86,27 +89,36 @@ class _DetailsPageState extends State<DetailsPage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_landed || _opening != null) return;
-    final route = ModalRoute.of(context);
-    final opening = route?.animation;
-    // out of sight for its first frame, a page says it has opened already
-    if (opening == null || (opening.isCompleted && !route!.offstage)) {
+    if (_opening != null) return;
+    final opening = ModalRoute.of(context)?.animation;
+    if (opening == null) {
       _landed = true;
     } else {
-      _opening = opening..addListener(_opened);
+      _opening = opening..addListener(_follow);
+      if (opening.isCompleted) _landed = true;
     }
   }
 
-  // as soon as it is there, without waiting for the last bit of the bounce
-  void _opened() {
-    if (_landed || (_opening?.value ?? 0) < 0.99) return;
-    if (ModalRoute.of(context)?.offstage ?? false) return;
-    setState(() => _landed = true);
+  // The controls come a moment after the picture has landed. When the page is
+  // closed they glide out again, or do not come at all.
+  void _follow() {
+    final opening = _opening!;
+    if (opening.status == AnimationStatus.reverse) {
+      _arrive?.cancel();
+      if (_landed) setState(() => _landed = false);
+    } else if (!_landed && _arrive == null && opening.value >= 0.99) {
+      _arrive = Timer(const Duration(milliseconds: 80), () {
+        if (_opening?.status != AnimationStatus.reverse) {
+          setState(() => _landed = true);
+        }
+      });
+    }
   }
 
   @override
   void dispose() {
-    _opening?.removeListener(_opened);
+    _arrive?.cancel();
+    _opening?.removeListener(_follow);
     Resume.left(widget.wallpaper!);
     super.dispose();
   }
@@ -158,7 +170,9 @@ class _DetailsPageState extends State<DetailsPage> {
   @override
   Widget build(BuildContext context) {
     final ib = Provider.of<InternetBloc>(context, listen: false);
-    if (ib.hasInternet == false) return const NoInternetPage();
+    if (ib.hasInternet == false) {
+      return const AppBackground(child: NoInternetPage());
+    }
     return PopScope(
       canPop: !_editing,
       // Back leaves editing first, without keeping the changes.
@@ -173,8 +187,9 @@ class _DetailsPageState extends State<DetailsPage> {
   }
 
   Widget _page() {
+    final flying = InFlight.of(context);
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: flying ? Colors.transparent : Colors.black,
       key: scaffoldKey,
       // not while the picture itself is moved with the finger
       body: Glide(key: _glide, on: !_editing, child: Stack(
@@ -182,7 +197,7 @@ class _DetailsPageState extends State<DetailsPage> {
         children: [
           GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: _editing
+            onTap: _editing || !_landed
                 ? null
                 : () => setState(() => _showControls = !_showControls),
             onVerticalDragEnd: _editing ? null : _swiped,
@@ -190,8 +205,11 @@ class _DetailsPageState extends State<DetailsPage> {
                 ? (_) => _zoomStart = _adjust.zoom
                 : null,
             onScaleUpdate: _editing && _tool == 0 ? _moved : null,
-            child: AdjustedPicture(
-                adjust: _adjust, aspect: _aspect, child: _wallpaper()),
+            child: Opacity(
+              opacity: flying ? 0 : 1,
+              child: AdjustedPicture(
+                  adjust: _adjust, aspect: _aspect, child: _wallpaper()),
+            ),
           ),
           IgnorePointer(
             child: AnimatedOpacity(
@@ -201,7 +219,7 @@ class _DetailsPageState extends State<DetailsPage> {
                   size: Size.infinite, painter: _ThirdsPainter()),
             ),
           ),
-          ScreenPreview(_mode),
+          ScreenPreview(flying ? PreviewMode.clean : _mode),
           Positioned(
             top: 40,
             left: 20,
@@ -492,8 +510,9 @@ class _DetailsPageState extends State<DetailsPage> {
     final here = _landed && _showControls && !_editing;
     return AnimatedSlide(
       offset: here ? Offset.zero : away,
-      duration: Duration(milliseconds: here ? 460 : 300),
-      curve: here ? Springs.over : Curves.easeInOutCubic,
+      duration: Duration(milliseconds: here ? 560 : 220),
+      // softly away and softly there
+      curve: here ? const Cubic(0.3, 0, 0.1, 1) : Curves.easeInOutSine,
       child: child,
     );
   }

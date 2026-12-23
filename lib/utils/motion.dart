@@ -422,6 +422,12 @@ class BouncyPagePhysics extends PageScrollPhysics {
   @override
   SpringDescription get spring =>
       const SpringDescription(mass: 0.6, stiffness: 220, damping: 16);
+
+  // Done when nobody can see it move any more. Until then, nothing on a page
+  // can be touched.
+  @override
+  Tolerance toleranceFor(ScrollMetrics metrics) =>
+      const Tolerance(distance: 0.8, velocity: 14);
 }
 
 /// Rubber band at the edges with a spring that overshoots on the way back.

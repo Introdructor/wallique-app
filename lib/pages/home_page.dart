@@ -84,24 +84,15 @@ class _HomeTabState extends State<HomeTab> {
   }
 
   Widget _featured(Wallpaper i, double shift) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 10, right: 10, top: 10),
-      child: Builder(
-        builder: (card) => GestureDetector(
-          onTap: () => openWallpaper(card, i,
-              radius: 20, zoom: ParallaxImage.zoom),
-          child: Stack(fit: StackFit.expand, children: [
-            ParallaxImage(url: i.thumbnail, shift: shift, radius: 20),
-            NamePill(
-                imageUrl: i.thumbnail,
-                name: i.name,
-                detail: i.collections,
-                shift: shift,
-                size: PillSize.large),
-          ]),
-        ),
-      ),
-    );
+    return Stack(fit: StackFit.expand, children: [
+      ParallaxImage(url: i.thumbnail, shift: shift, radius: 20),
+      NamePill(
+          imageUrl: i.thumbnail,
+          name: i.name,
+          detail: i.collections,
+          shift: shift,
+          size: PillSize.large),
+    ]);
   }
 
   @override
@@ -151,6 +142,11 @@ class _HomeTabState extends State<HomeTab> {
                               count: db.allWallpapers.take(6).length,
                               position: _card,
                               toFirst: widget.toFirst,
+                              margin: const EdgeInsets.only(
+                                  left: 10, right: 10, top: 10),
+                              onOpen: (card, i) => openWallpaper(
+                                  card, db.allWallpapers[i],
+                                  radius: 20, zoom: ParallaxImage.zoom),
                               itemBuilder: (context, index, shift) =>
                                   _featured(db.allWallpapers[index], shift),
                             ),

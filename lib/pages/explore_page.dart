@@ -144,20 +144,14 @@ class _DeckState extends State<_Deck> {
         child: CardPager(
           count: picks.length,
           onPageChanged: (i) => setState(() => _page = i),
-          itemBuilder: (context, i, shift) => Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-            child: Builder(
-              builder: (card) => GestureDetector(
-                onTap: () => openWallpaper(card, picks[i],
-                    zoom: ParallaxImage.zoom),
-                child: WallpaperCard(
-                    imageUrl: picks[i].thumbnail,
-                    shift: shift,
-                    title: picks[i].name,
-                    subtitle: picks[i].collections),
-              ),
-            ),
-          ),
+          margin: const EdgeInsets.all(8),
+          onOpen: (card, i) =>
+              openWallpaper(card, picks[i], zoom: ParallaxImage.zoom),
+          itemBuilder: (context, i, shift) => WallpaperCard(
+              imageUrl: picks[i].thumbnail,
+              shift: shift,
+              title: picks[i].name,
+              subtitle: picks[i].collections),
         ),
       ),
       Wave(

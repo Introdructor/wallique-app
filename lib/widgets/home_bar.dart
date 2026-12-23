@@ -28,9 +28,10 @@ class HomeBar extends StatefulWidget {
       );
 
   /// The bar while a page has opened to [t], or null when it is out of sight.
-  static Widget? passing(BuildContext context, double t) {
+  /// It has gone when that is [by].
+  static Widget? passing(BuildContext context, double t, {double by = 0.8}) {
     final pages = now?.widget.pages;
-    final gone = (t / 0.8).clamp(0.0, 1.0).toDouble();
+    final gone = (t / by).clamp(0.0, 1.0).toDouble();
     if (pages == null || gone == 1) return null;
     final far = 88 + MediaQuery.paddingOf(context).bottom;
     return _place(
