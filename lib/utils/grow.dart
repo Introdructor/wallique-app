@@ -75,15 +75,6 @@ void warmUp(BuildContext context, List<Wallpaper> walls) {
 
 Future<T?> _open<T>(BuildContext context, GrowRoute<T> route) {
   FocusManager.instance.primaryFocus?.unfocus();
-  // Touched again while its page is still closing: that turns round.
-  final leaving = GrowRoute._leaving;
-  if (leaving != null) {
-    if (leaving.source == route.source && route.source != null) {
-      route._start = leaving._now;
-      route._speed = leaving._velocity;
-    }
-    leaving._drop();
-  }
   return Navigator.of(context).push(route);
 }
 
@@ -192,9 +183,21 @@ class GrowRoute<T> extends PageRoute<T> {
         tolerance: const Tolerance(distance: 0.0012, velocity: 0.03));
   }
 
+  /// Touched again while its page is still closing: that turns round.
+  void _takeOver() {
+    final leaving = _leaving;
+    if (leaving == null) return;
+    if (source != null && leaving.source == source) {
+      _start = leaving._now;
+      _speed = leaving._velocity;
+    }
+    leaving._drop();
+  }
+
   @override
   void install() {
     _measure();
+    _takeOver();
     super.install();
     controller!.addStatusListener(_changed);
     // Never exactly 0: a page would then stay out of sight for a frame, while
