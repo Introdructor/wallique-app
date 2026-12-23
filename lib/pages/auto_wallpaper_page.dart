@@ -107,6 +107,17 @@ class _AutoWallpaperPageState extends State<AutoWallpaperPage>
               16, 8, 16, MediaQuery.of(context).padding.bottom + 24),
           children: [
             _header(auto),
+            // not dimmed, as it should be read before this is switched on
+            _folding(auto.showWarning
+                ? _note(
+                    icon: Icons.lock_reset_rounded,
+                    title: 'Your lock screen may reset',
+                    text: 'On this phone, every automatic change also resets '
+                        'the clock and widgets on your lock screen. To keep '
+                        'them, set wallpapers yourself with "Use phone\'s own '
+                        'screen".',
+                    onHide: auto.hideWarning)
+                : null),
             IgnorePointer(
               ignoring: !auto.on,
               child: AnimatedOpacity(
@@ -251,13 +262,15 @@ class _AutoWallpaperPageState extends State<AutoWallpaperPage>
             ),
           ),
         ),
-        AnimatedSize(
-          duration: const Duration(milliseconds: 220),
-          alignment: Alignment.topCenter,
-          child: auto.showTip
-              ? _tip(auto)
-              : const SizedBox(width: double.infinity),
-        ),
+        _folding(auto.showTip
+            ? _note(
+                icon: Icons.battery_alert_rounded,
+                title: 'Your phone may stop this',
+                text: 'If the wallpaper stops changing, allow background '
+                    'activity or autostart for Wallique in its settings.',
+                onHide: auto.hideTip,
+                onSettings: auto.openSettings)
+            : null),
         const SizedBox(height: 14),
         Bouncy(
           child: FilledButton(
@@ -357,42 +370,53 @@ class _AutoWallpaperPageState extends State<AutoWallpaperPage>
   }
 
   // Shown on phones known for stopping apps in the background.
-  Widget _tip(AutoBloc auto) {
+  /// Opens and closes softly when [child] comes and goes.
+  Widget _folding(Widget? child) => AnimatedSize(
+        duration: const Duration(milliseconds: 220),
+        alignment: Alignment.topCenter,
+        child: child ?? const SizedBox(width: double.infinity),
+      );
+
+  Widget _note(
+      {required IconData icon,
+      required String title,
+      required String text,
+      required VoidCallback onHide,
+      VoidCallback? onSettings}) {
     final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(top: 10),
       child: GlassGroup(
-        padding: const EdgeInsets.fromLTRB(16, 12, 6, 6),
+        padding: EdgeInsets.fromLTRB(16, 12, 6, onSettings == null ? 14 : 6),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(Icons.battery_alert_rounded, size: 19, color: scheme.primary),
+          Icon(icon, size: 19, color: scheme.primary),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Your phone may stop this',
-                    style: TextStyle(
+                Text(title,
+                    style: const TextStyle(
                         fontSize: 13.5, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 2),
-                Text(
-                    'If the wallpaper stops changing, allow background '
-                    'activity or autostart for Wallique in its settings.',
+                Text(text,
                     style: TextStyle(
                         color: scheme.onSurfaceVariant, fontSize: 12)),
-                TextButton(
-                    style: TextButton.styleFrom(
-                        padding: EdgeInsets.zero,
-                        alignment: Alignment.centerLeft),
-                    onPressed: auto.openSettings,
-                    child: const Text('Open settings',
-                        style: TextStyle(fontSize: 12.5))),
+                if (onSettings != null)
+                  TextButton(
+                      style: TextButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          alignment: Alignment.centerLeft),
+                      onPressed: onSettings,
+                      child: const Text('Open settings',
+                          style: TextStyle(fontSize: 12.5))),
               ],
             ),
           ),
           IconButton(
-              tooltip: 'Hide this tip',
+              tooltip: 'Hide this',
               visualDensity: VisualDensity.compact,
-              onPressed: auto.hideTip,
+              onPressed: onHide,
               icon: const Icon(Icons.close_rounded, size: 18)),
         ]),
       ),

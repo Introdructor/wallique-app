@@ -54,6 +54,7 @@ object AutoWallpaper {
             "pos" to p.getInt("pos", 0),
             "now" to p.getString("now", null),
             "nextAt" to p.getLong("nextAt", 0),
+            "resetsLock" to PhoneWindow.keepsClock,
             "maker" to Build.MANUFACTURER.lowercase(),
             "unrestricted" to power.isIgnoringBatteryOptimizations(context.packageName),
             "restricted" to (Build.VERSION.SDK_INT >= 28 && activities.isBackgroundRestricted),

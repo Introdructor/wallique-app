@@ -13,6 +13,7 @@ enum AutoSource { saved, categories, all }
 class AutoBloc extends ChangeNotifier {
   static const _channel = MethodChannel('wallique/auto');
   static const _tipKey = 'auto_tip_hidden';
+  static const _warningKey = 'auto_warning_hidden';
 
   bool on = false;
   AutoSource source = AutoSource.all;
@@ -28,6 +29,8 @@ class AutoBloc extends ChangeNotifier {
   String? _now;
   bool _strict = false; // this phone tends to stop apps in the background
   bool _tipHidden = false;
+  bool _resetsLock = false; // Oppo, OnePlus and Realme
+  bool _warningHidden = false;
   int _edits = 0; // an answer from before the last one is out of date
 
   Map<String, Wallpaper> _walls = {};
@@ -42,6 +45,7 @@ class AutoBloc extends ChangeNotifier {
   Wallpaper? get next => _upcoming(0);
   Wallpaper? get later => _upcoming(1);
   bool get showTip => on && _strict && !_tipHidden;
+  bool get showWarning => _resetsLock && !_warningHidden;
 
   Wallpaper? _upcoming(int i) {
     if (_queue.isEmpty) return null;
@@ -53,6 +57,7 @@ class AutoBloc extends ChangeNotifier {
     try {
       final p = await SharedPreferences.getInstance();
       _tipHidden = p.getBool(_tipKey) ?? false;
+      _warningHidden = p.getBool(_warningKey) ?? false;
       final edit = _edits;
       final state = await _channel.invokeMapMethod<String, dynamic>('state');
       if (edit == _edits) _read(state);
@@ -73,6 +78,7 @@ class AutoBloc extends ChangeNotifier {
     _queue = List<String>.from(state['queue']);
     _pos = state['pos'];
     _now = state['now'];
+    _resetsLock = state['resetsLock'] == true;
     final at = state['nextAt'] as int;
     nextAt = at == 0 ? null : DateTime.fromMillisecondsSinceEpoch(at);
     const makers = [
@@ -217,6 +223,13 @@ class AutoBloc extends ChangeNotifier {
     notifyListeners();
     final p = await SharedPreferences.getInstance();
     await p.setBool(_tipKey, true);
+  }
+
+  Future<void> hideWarning() async {
+    _warningHidden = true;
+    notifyListeners();
+    final p = await SharedPreferences.getInstance();
+    await p.setBool(_warningKey, true);
   }
 
   String get everyLabel => hours == 24 ? 'Every day' : 'Every $hours h';

@@ -19,10 +19,13 @@ object PhoneWindow {
     // itself. Their own window keeps the clock and the widgets.
     private val keepers = setOf("oppo", "oneplus", "realme")
 
+    /** True where only the phone's own window leaves the lock screen as it is. */
+    val keepsClock: Boolean get() = Build.MANUFACTURER.lowercase() in keepers
+
     /** What the app needs to know before it offers the window. */
     fun state(context: Context): Map<String, Any> = mapOf(
         "available" to (intentFor(context, uriOf(context, "test.png")) != null),
-        "keepsClock" to (Build.MANUFACTURER.lowercase() in keepers),
+        "keepsClock" to keepsClock,
     )
 
     /** Opens the window with the picture at [path], or gives null without one. */
