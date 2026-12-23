@@ -6,9 +6,11 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 // import 'package:onesignal_flutter/onesignal_flutter.dart';
 import 'package:provider/provider.dart';
 import 'package:shimmer/shimmer.dart';
+import 'package:wallique/bloc/auto_bloc.dart';
 import 'package:wallique/bloc/data_bloc.dart';
 import 'package:wallique/bloc/internet_bloc.dart';
 import 'package:wallique/bloc/sign_in_bloc.dart';
+import 'package:wallique/bloc/user_bloc.dart';
 import 'package:dots_indicator/dots_indicator.dart';
 import 'package:wallique/models/config_file.dart';
 import 'package:wallique/pages/category/category_page.dart';
@@ -19,9 +21,9 @@ import 'package:wallique/widgets/card_pager.dart';
 import 'package:wallique/pages/favourite_page.dart';
 import 'package:wallique/pages/no_internet_page.dart';
 import 'package:wallique/pages/search_page.dart';
-import 'package:wallique/utils/dialog.dart';
 import 'package:wallique/utils/motion.dart';
 import 'package:wallique/widgets/drawer_widget.dart';
+import 'package:wallique/widgets/profile_card.dart';
 import 'package:wallique/widgets/search_view.dart';
 import 'package:wallique/widgets/tab_bar.dart';
 import 'dart:core';
@@ -96,7 +98,6 @@ class _HomeTabState extends State<HomeTab> {
   Widget build(BuildContext context) {
     // our bloc
     final internetbloc = context.watch<InternetBloc>();
-    final signinbloc = context.watch<SignInBloc>();
     double h = MediaQuery.of(context).size.height;
     double w = MediaQuery.of(context).size.width;
 
@@ -154,10 +155,7 @@ class _HomeTabState extends State<HomeTab> {
                           ),
                         ),
                         onTap: () {
-                          !signinbloc.isSignedIn
-                              ? showGuestUserInfo(context)
-                              : showUserInfo(context, signinbloc.name,
-                                  signinbloc.email, signinbloc.imageUrl);
+                          showProfileCard(context);
                         },
                       ),
                       const SizedBox(width: 10)
@@ -214,9 +212,35 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final PageController _pages = PageController();
+  late final _data = context.read<DataBloc>();
+  late final _user = context.read<UserBloc>();
+
+  @override
+  void initState() {
+    super.initState();
+    _data.addListener(_feedAuto);
+    _user.addListener(_feedAuto);
+    _feedAuto();
+  }
+
+  // New and newly saved wallpapers join the automatic changer.
+  Future<void> _feedAuto() async {
+    final auto = context.read<AutoBloc>();
+    final sb = context.read<SignInBloc>();
+    if (_data.allWallpapers.isEmpty) return;
+    var saved = _user.localUrls;
+    try {
+      saved = await _user.savedUrls(sb.isSignedIn ? sb.uid : null);
+    } catch (_) {
+      // offline: what is known already has to do
+    }
+    await auto.feed(_data.allWallpapers, saved);
+  }
 
   @override
   void dispose() {
+    _data.removeListener(_feedAuto);
+    _user.removeListener(_feedAuto);
     _pages.dispose();
     super.dispose();
   }
@@ -246,7 +270,7 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Scaffold(
         key: homeScaffoldKey,
         resizeToAvoidBottomInset: false, // the tab bar stays under the keyboard
-        drawer: DrawerWidget(ctx: context),
+        drawer: DrawerWidget(page: context),
         drawerScrimColor: Colors.black54,
         body: Stack(children: [
           PageView(

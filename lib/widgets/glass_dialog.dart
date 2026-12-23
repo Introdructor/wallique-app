@@ -6,7 +6,9 @@ class GlassAction {
   final VoidCallback onTap;
   final IconData? icon;
   final bool primary;
-  const GlassAction(this.label, this.onTap, {this.icon, this.primary = false});
+  final bool danger; // red, for things that are hard to take back
+  const GlassAction(this.label, this.onTap,
+      {this.icon, this.primary = false, this.danger = false});
 }
 
 /// The one pop-up style used across the app.
@@ -69,11 +71,17 @@ Future<void> showGlassDialog(
                           minimumSize: const Size.fromHeight(52),
                           shape: const StadiumBorder(),
                           elevation: 0,
-                          backgroundColor: a.primary
+                          backgroundColor: a.danger
+                              ? const Color(0xF2DE3A4C)
+                              : a.primary
                               ? scheme.primary.withOpacity(0.9)
                               : scheme.onSurface.withOpacity(0.08),
                           foregroundColor:
-                              a.primary ? scheme.onPrimary : scheme.onSurface,
+                              a.danger
+                                  ? Colors.white
+                                  : a.primary
+                                      ? scheme.onPrimary
+                                      : scheme.onSurface,
                           side: BorderSide(
                               color: scheme.onSurface.withOpacity(0.14)),
                         ),

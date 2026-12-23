@@ -1,210 +1,383 @@
-
-import 'package:wallique/widgets/appearance_tile.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:wallique/widgets/glass.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:google_sign_in/google_sign_in.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:provider/provider.dart';
-import 'package:shimmer/shimmer.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:wallique/bloc/auto_bloc.dart';
 import 'package:wallique/bloc/sign_in_bloc.dart';
+import 'package:wallique/main.dart';
 import 'package:wallique/models/config_file.dart';
-import 'package:wallique/pages/category/category_page.dart';
-import 'package:wallique/pages/explore_page.dart';
-import 'package:wallique/pages/favourite_page.dart';
-import 'package:wallique/pages/sign_in_page.dart';
-import 'package:wallique/utils/next_screen.dart';
+import 'package:wallique/pages/auto_wallpaper_page.dart';
+import 'package:wallique/utils/cached_network_image.dart';
+import 'package:wallique/utils/greeting.dart';
+import 'package:wallique/utils/motion.dart';
+import 'package:wallique/widgets/profile_card.dart';
+import 'package:wallique/widgets/rich_glass.dart';
+import 'package:wallique/widgets/sliding_segments.dart';
 
-class DrawerWidget extends StatefulWidget {
-  final BuildContext? ctx;
-  const DrawerWidget({Key? key, this.ctx}) : super(key: key);
+/// Side menu: a floating glass card that is only as tall as it needs to be.
+class DrawerWidget extends StatelessWidget {
+  /// The page below, which stays when the menu closes.
+  final BuildContext page;
+  const DrawerWidget({Key? key, required this.page}) : super(key: key);
 
-  @override
-  _DrawerWidgetState createState() => _DrawerWidgetState();
-}
+  void _rate() => launchUrl(
+      Uri.parse(
+          'https://play.google.com/store/apps/details?id=${Config().packageName}'),
+      mode: LaunchMode.externalApplication);
 
-class _DrawerWidgetState extends State<DrawerWidget> {
-  final FirebaseAuth auth = FirebaseAuth.instance;
-  final GoogleSignIn googleSignIn = GoogleSignIn();
-  final TextEditingController textEditingController = TextEditingController();
-
-  final List title = [
-    'Categories',
-    'Explore',
-    'Saved Items',
-    'About Us',
-    'Rate & Review',
-  ];
-
-  final List icon = [
-    FontAwesomeIcons.thLarge,
-    FontAwesomeIcons.solidCompass,
-    FontAwesomeIcons.solidHeart,
-    FontAwesomeIcons.info,
-    FontAwesomeIcons.star,
-  ];
-
-  // rate and review
-  void handleRating() {
-    launchUrl(
-        Uri.parse(
-            'https://play.google.com/store/apps/details?id=${Config().packageName}'),
-        mode: LaunchMode.externalApplication);
-  }
-
-  // aboutApp
-  aboutAppDialog() {
-    showDialog(
-        context: context,
-        builder: (BuildContext context) {
-          return AboutDialog(
-              applicationVersion: Config().appVersion,
-              applicationName: Config().appName,
-              applicationLegalese: "Designed & Developed By\nIntrodructor",
-              applicationIcon: Image(
-                  image: AssetImage(Config().appIcon), height: 40, width: 40));
-        });
-  }
+  void _about() => showAboutDialog(
+      context: page,
+      applicationVersion: Config().appVersion,
+      applicationName: Config().appName,
+      applicationLegalese: "Designed & Developed By\nIntrodructor",
+      applicationIcon: Image(
+          image: AssetImage(Config().appIcon), height: 40, width: 40));
 
   @override
   Widget build(BuildContext context) {
+    void close() => Navigator.pop(context);
     return Drawer(
+      width: 328,
       backgroundColor: Colors.transparent,
       elevation: 0,
       shape: const RoundedRectangleBorder(),
-      child: Glass(
-        border: false,
-        radius: const BorderRadius.horizontal(right: Radius.circular(28)),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: close, // beside or below the card
         child: SafeArea(
           child: Padding(
-          padding: const EdgeInsets.only(left: 15),
-          child: Column(
-            children: <Widget>[
-              Container(
-                padding: const EdgeInsets.only(top: 50, left: 15),
-                alignment: Alignment.centerLeft,
-                height: 120,
-                child: Shimmer.fromColors(
-                    child: Text(
-                      Config().hashTag.toUpperCase(),
-                      style: const TextStyle(
-                          fontSize: 20, fontWeight: FontWeight.bold),
-                    ),
-                    baseColor: const Color(0xffbc4e9c),
-                    highlightColor: const Color(0xfff80759)),
-              ),
-              Expanded(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: GestureDetector(
+                onTap: () {}, // taps on the card itself do not close it
+                child: RichGlass(
                   child: SingleChildScrollView(
-                      child: Column(children: [
-              ListView.separated(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                padding: EdgeInsets.zero,
-                itemCount: title.length,
-                itemBuilder: (BuildContext context, int index) {
-                  return GestureDetector(
-                    child: SizedBox(
-                        height: 45,
-                        child: Padding(
-                            padding: const EdgeInsets.only(left: 15),
-                            child: Row(children: <Widget>[
-                              Icon(
-                                icon[index],
-                                color: Colors.grey,
-                                size: 22,
-                              ),
-                              const SizedBox(width: 20),
-                              Text(title[index],
-                                  style: const TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w500))
-                            ]))),
-                    onTap: () {
-                      Navigator.pop(context);
-                      if (index == 0) {
-                        nextScreeniOSStyle(context, const CategoryPage());
-                      } else if (index == 1) {
-                        nextScreeniOSStyle(context, const ExplorePage());
-                      } else if (index == 2) {
-                        nextScreen(context,
-                            FavouritePage(uid: context.read<SignInBloc>().uid));
-                      } else if (index == 3) {
-                        aboutAppDialog();
-                      } else if (index == 4) {
-                        handleRating();
-                      }
-                    },
-                  );
-                },
-                separatorBuilder: (BuildContext context, int index) {
-                  return const Divider();
-                },
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _profile(context, close),
+                        const SizedBox(height: 13),
+                        _AutoCard(onOpen: () {
+                          close();
+                          _openAuto();
+                        }),
+                        const SizedBox(height: 13),
+                        const GlassGroup(child: _Appearance()),
+                        const SizedBox(height: 13),
+                        GlassGroup(
+                          child: Column(children: [
+                            _MenuRow(
+                                icon: Icons.star_outline_rounded,
+                                color: const Color(0xFFFFD58A),
+                                label: 'Rate & Review',
+                                onTap: () {
+                                  close();
+                                  _rate();
+                                }),
+                            const _Line(),
+                            _MenuRow(
+                                icon: Icons.info_outline_rounded,
+                                color: const Color(0xFFB9BCC9),
+                                label: 'About Us',
+                                onTap: () {
+                                  close();
+                                  _about();
+                                }),
+                          ]),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
-              const Divider(),
-              const AppearanceTile(),
-                      ]))),
-
-              // the logout button
-              Column(children: [
-                !widget.ctx!.watch<SignInBloc>().isSignedIn
-                    ? Container()
-                    : Column(
-                        children: [
-                          const Divider(),
-                          GestureDetector(
-                              child: const SizedBox(
-                                height: 45,
-                                child: Padding(
-                                    padding: EdgeInsets.only(left: 15),
-                                    child: Row(children: <Widget>[
-                                      Icon(
-                                        FontAwesomeIcons.signOutAlt,
-                                        color: Colors.grey,
-                                        size: 22,
-                                      ),
-                                      SizedBox(width: 20),
-                                      Text("Logout",
-                                          style: TextStyle(
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.w500))
-                                    ])),
-                              ),
-                              onTap: () {
-                                Navigator.pop(context);
-                                openLogoutDialogWidget(widget.ctx);
-                              }),
-                        ],
-                      )
-              ])
-            ],
+            ),
           ),
-        ),
         ),
       ),
     );
   }
 
-  // logout widget
-  Future openLogoutDialogWidget(context1) async {
-    showDialog(
-        context: context1,
-        builder: (BuildContext context) {
-          return AlertDialog(
-            title: const Text("Logout?",
-                style: TextStyle(fontWeight: FontWeight.w600)),
-            content: const Text("Do you really want to logout?"),
-            actions: <Widget>[
-              TextButton(
-                child: const Text("YES", style: TextStyle(color: Colors.red)),
-                onPressed: () async {
-                  Navigator.pop(context);
-                  final sb = context.read<SignInBloc>();
-                  await sb.userSignOut().then((value) => nextScreenReplace(context1, const SignInPage()));
-                },
-              )
-            ],
-          );
-        });
+  void _openAuto() => Navigator.push(
+      page, MaterialPageRoute(builder: (_) => const AutoWallpaperPage()));
+
+  Widget _profile(BuildContext context, VoidCallback close) {
+    final sb = context.watch<SignInBloc>();
+    final scheme = Theme.of(context).colorScheme;
+    final (hello, icon, color) = greeting();
+    return Row(children: [
+      Expanded(
+        child: Bouncy(
+          pressed: 0.97,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              close();
+              showProfileCard(page);
+            },
+            child: Row(children: [
+              const UserAvatar(size: 52),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(children: [
+                      Icon(icon, size: 14, color: color),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(hello,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                color: scheme.onSurfaceVariant,
+                                fontSize: 12)),
+                      ),
+                    ]),
+                    Text(sb.isSignedIn ? sb.name ?? 'Signed in' : 'Guest',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.w600)),
+                  ],
+                ),
+              ),
+            ]),
+          ),
+        ),
+      ),
+      const SizedBox(width: 8),
+      RoundClose(onTap: close),
+    ]);
+  }
+}
+
+/// The current wallpaper with the switch; a tap opens all settings.
+class _AutoCard extends StatelessWidget {
+  final VoidCallback onOpen;
+  const _AutoCard({required this.onOpen});
+
+  @override
+  Widget build(BuildContext context) {
+    final auto = context.watch<AutoBloc>();
+    final wall = auto.now ?? auto.next;
+    return Bouncy(
+      pressed: 0.97,
+      child: GestureDetector(
+        onTap: onOpen,
+        child: SizedBox(
+          height: 150,
+          child: Stack(fit: StackFit.expand, children: [
+            if (wall == null)
+              const GlassGroup(radius: 22, child: SizedBox.expand())
+            else
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 400),
+                child: SizedBox.expand(
+                    key: ValueKey(wall.url),
+                    child: cachedImage(wall.thumbnail)),
+              ),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(22),
+                gradient: const LinearGradient(
+                    begin: Alignment.bottomLeft,
+                    end: Alignment.topRight,
+                    colors: [Color(0xD906090D), Color(0x1406090D)]),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 10, 12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('AUTO WALLPAPER',
+                            maxLines: 1,
+                            style: TextStyle(
+                                color: Colors.white70,
+                                fontSize: 10,
+                                letterSpacing: 1.1,
+                                fontWeight: FontWeight.w600)),
+                        Text(auto.on ? autoNextLabel(context, auto) : 'Off',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 17,
+                                fontWeight: FontWeight.w600)),
+                        Text(
+                            auto.on
+                                ? '${auto.everyLabel}, ${auto.sourceLabel}'
+                                : 'Tap to set it up',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                color: Colors.white70, fontSize: 11.5)),
+                      ],
+                    ),
+                  ),
+                  Switch(
+                    value: auto.on,
+                    onChanged: (v) async {
+                      if (!await auto.turn(v)) onOpen(); // nothing to show yet
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _Appearance extends StatelessWidget {
+  const _Appearance();
+
+  static const _modes = [
+    (ThemeMode.light, 'Day'),
+    (ThemeMode.dark, 'Night'),
+    (ThemeMode.system, 'Auto'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return ListenableBuilder(
+      listenable: themeController,
+      builder: (context, _) => Column(children: [
+        _MenuRow(
+          icon: Icons.palette_outlined,
+          color: const Color(0xFFC3BDF7),
+          label: 'Appearance',
+          trailing: Container(
+            width: 116,
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              color: scheme.onSurface.withOpacity(0.07),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: scheme.onSurface.withOpacity(0.12)),
+            ),
+            child: SlidingSegments(
+              height: 28,
+              count: _modes.length,
+              selected:
+                  _modes.indexWhere((m) => m.$1 == themeController.mode),
+              labels: [for (final m in _modes) m.$2],
+              onSelect: (i) => themeController.update(newMode: _modes[i].$1),
+              itemBuilder: (context, i, amount) {
+                final color =
+                    Color.lerp(scheme.onSurface, scheme.primary, amount)!;
+                return Center(
+                  child: i == 2
+                      ? Text('Auto',
+                          textScaler: TextScaler.noScaling,
+                          style: TextStyle(
+                              color: color,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600))
+                      : Icon(
+                          i == 0
+                              ? Icons.light_mode_outlined
+                              : Icons.dark_mode_outlined,
+                          size: 17,
+                          color: color),
+                );
+              },
+            ),
+          ),
+        ),
+        const _Line(),
+        _MenuRow(
+          icon: Icons.water_drop_outlined,
+          color: const Color(0xFFF0A6DC),
+          label: 'Material You',
+          onTap: () =>
+              themeController.update(you: !themeController.materialYou),
+          trailing: Transform.scale(
+            scale: 0.85,
+            alignment: Alignment.centerRight,
+            child: Switch(
+                value: themeController.materialYou,
+                onChanged: (v) => themeController.update(you: v)),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+class _Line extends StatelessWidget {
+  const _Line();
+
+  @override
+  Widget build(BuildContext context) => Divider(
+      height: 1,
+      indent: 12,
+      endIndent: 12,
+      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.08));
+}
+
+class _MenuRow extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String label;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+  const _MenuRow(
+      {required this.icon,
+      required this.color,
+      required this.label,
+      this.trailing,
+      this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
+    // pastel icons need more depth on light glass
+    final ink = dark ? color : Color.lerp(color, Colors.black, 0.45)!;
+    return InkWell(
+      onTap: onTap,
+      child: SizedBox(
+        height: 56,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 11),
+          child: Row(children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(13),
+                border: Border.all(color: scheme.onSurface.withOpacity(0.12)),
+                gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [color.withOpacity(0.42), color.withOpacity(0.16)]),
+              ),
+              child: Icon(icon, size: 19, color: ink),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      fontSize: 14, fontWeight: FontWeight.w600)),
+            ),
+            trailing ??
+                Icon(Icons.chevron_right_rounded,
+                    size: 20, color: scheme.onSurface.withOpacity(0.4)),
+          ]),
+        ),
+      ),
+    );
   }
 }

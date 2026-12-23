@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:wallique/theme.dart';
 import 'package:flutter/services.dart';
+import 'package:wallique/bloc/auto_bloc.dart';
 import 'package:wallique/bloc/data_bloc.dart';
 import 'package:wallique/bloc/internet_bloc.dart';
 import 'package:wallique/bloc/sign_in_bloc.dart';
@@ -28,6 +29,7 @@ class MyApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider<DataBloc>(create: (context) => DataBloc()),
+        ChangeNotifierProvider<AutoBloc>(create: (context) => AutoBloc()),
         ChangeNotifierProvider<UserBloc>(create: (context) => UserBloc()),
         ChangeNotifierProvider<SignInBloc>(create: (context) => SignInBloc()),
         ChangeNotifierProvider<InternetBloc>(

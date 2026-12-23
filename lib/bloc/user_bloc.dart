@@ -19,6 +19,17 @@ class UserBloc extends ChangeNotifier {
 
   Set<String> get localUrls => {for (final item in _local) '${item['url']}'};
 
+  /// The urls of everything saved, from the account or, for guests, the phone.
+  Future<Set<String>> savedUrls(String? uid) async {
+    await _loaded;
+    if (uid == null) return localUrls;
+    final data = (await _firestore.collection('users').doc(uid).get()).data();
+    return {
+      for (final item in data?['loved_items'] as List? ?? []) '${item['url']}',
+      ...localUrls,
+    };
+  }
+
   Future<void> _load() async {
     try {
       final p = await SharedPreferences.getInstance();

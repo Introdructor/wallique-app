@@ -10,7 +10,7 @@ class Config {
   final String appVersion = "1.0";
   //id
   final String iOSAppId = '123456';
-  final String packageName = 'Wallique';
+  final String packageName = 'dev.introdructor.wallique.app';
 
   // one signal app id
   final String oneSignalAppId = "687754c7-e103-4249-93fc-4a61799ff776";

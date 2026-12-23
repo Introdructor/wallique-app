@@ -2,6 +2,9 @@ package `dev`.introdructor.wallique.app
 
 import android.app.WallpaperManager
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.FlutterEngineCache
@@ -35,6 +38,36 @@ class MainActivity : FlutterActivity() {
                     } catch (e: Throwable) {
                         runOnUiThread { result.error("wallpaper", e.message, null) }
                     }
+                }
+            }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "wallique/auto")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "state" -> result.success(AutoWallpaper.state(applicationContext))
+                    "save" -> {
+                        AutoWallpaper.save(
+                            applicationContext, call.arguments<Map<String, Any?>>()!!
+                        )
+                        result.success(AutoWallpaper.state(applicationContext))
+                    }
+                    "changeNow" -> thread {
+                        val changed = try {
+                            AutoWallpaper.changeNow(applicationContext)
+                        } catch (e: Exception) {
+                            false
+                        }
+                        runOnUiThread { result.success(changed) }
+                    }
+                    "settings" -> {
+                        startActivity(
+                            Intent(
+                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.fromParts("package", packageName, null)
+                            )
+                        )
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
                 }
             }
     }
