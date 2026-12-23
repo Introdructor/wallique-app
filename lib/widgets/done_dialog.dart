@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:wallique/utils/cached_network_image.dart';
 import 'package:wallique/widgets/glass_button.dart';
+import 'package:wallique/widgets/rich_glass.dart';
 
 const _cardRadius = BorderRadius.all(Radius.circular(34));
 
@@ -73,17 +74,8 @@ class _GlassCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        borderRadius: _cardRadius,
-        boxShadow: [
-          BoxShadow(
-              color: Color(0x73000000),
-              blurRadius: 48,
-              offset: Offset(0, 20),
-              blurStyle: BlurStyle.outer),
-        ],
-      ),
+    return CustomPaint(
+      painter: const GlassShadow(34, Color(0x73000000)),
       child: ClipRRect(
         borderRadius: _cardRadius,
         child: BackdropFilter(

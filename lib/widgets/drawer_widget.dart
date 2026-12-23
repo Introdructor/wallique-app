@@ -46,6 +46,7 @@ class DrawerWidget extends StatelessWidget {
       backgroundColor: Colors.transparent,
       elevation: 0,
       shape: const RoundedRectangleBorder(),
+      clipBehavior: Clip.none, // the shadow reaches past the edge
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: close, // beside or below the card

@@ -26,17 +26,8 @@ class RichGlass extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final corners = BorderRadius.circular(radius);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: corners,
-        boxShadow: [
-          BoxShadow(
-              color: Colors.black.withOpacity(dark ? 0.45 : 0.18),
-              blurRadius: 48,
-              offset: const Offset(0, 20),
-              blurStyle: BlurStyle.outer),
-        ],
-      ),
+    return CustomPaint(
+      painter: GlassShadow(radius, Colors.black.withOpacity(dark ? 0.45 : 0.18)),
       child: ClipRRect(
         borderRadius: corners,
         child: BackdropFilter(
@@ -70,6 +61,35 @@ class RichGlass extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Soft shadow below the glass, but not behind it, where it would show through.
+/// An outer [BoxShadow] leaves a hard gap when it is moved down like this one.
+class GlassShadow extends CustomPainter {
+  final double radius;
+  final Color color;
+  const GlassShadow(this.radius, this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final glass = RRect.fromRectAndRadius(
+        Offset.zero & size, Radius.circular(radius));
+    canvas.save();
+    canvas.clipPath(Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect((Offset.zero & size).inflate(120))
+      ..addRRect(glass));
+    canvas.drawRRect(
+        glass.shift(const Offset(0, 20)),
+        Paint()
+          ..color = color
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 28));
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(GlassShadow old) =>
+      old.radius != radius || old.color != color;
 }
 
 /// Thin edge that catches the light at two opposite corners.
